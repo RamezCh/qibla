@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.qibla.core.Geo
 import app.qibla.core.LatLon
 import app.qibla.core.MapLine
+import app.qibla.core.Zone
 import app.qibla.location.Place
 import app.qibla.location.PlaceKind
 import app.qibla.map.MapAreas
@@ -138,6 +139,13 @@ private fun MapHere(
         s.getSourceAs<GeoJsonSource>(AREA)?.setGeoJson(circle(place.at, if (place.kind == PlaceKind.CITY) 0.0 else place.errorMetres))
         s.getSourceAs<GeoJsonSource>(QIBLA)?.setGeoJson(LineString.fromLngLats(Geo.path(place.at, Geo.KAABA, 100).map(::pt)))
     }
+    // Not while picking a wall or street: the zone would cover what people are looking for.
+    LaunchedEffect(style, place.at, onTap == null) {
+        val q = Geo.inverse(place.at, Geo.KAABA)
+        style?.getLayerAs<SymbolLayer>(ZONE)?.setProperties(
+            visibility(if (onTap == null && Zone.hanafiApplies(q.distance)) Property.VISIBLE else Property.NONE), iconRotate(q.azimuth.toFloat()),
+        )
+    }
     // A better fix moves the map too, unless someone is looking around on it.
     var centre by remember { mutableStateOf(place.at) }
     // Going back from a spot set by hand to the phone's location brings the map along.
@@ -195,6 +203,11 @@ private fun addLayers(s: Style, density: Float) {
     s.addLayer(FillLayer(AREA, AREA).withProperties(fillColor("#1D6FD1"), fillOpacity(0.10f), fillOutlineColor("#1D6FD1")))
     s.addImage(BEAM, beam(density, 0xFF1D6FD1.toInt()))
     s.addImage(BEAM_GREY, beam(density, 0xFF8A8F8C.toInt()))
+    s.addImage(ZONE, zoneImage(density))
+    s.addLayer(SymbolLayer(ZONE, YOU).withProperties(
+        iconImage(ZONE), iconAllowOverlap(true), iconIgnorePlacement(true), visibility(Property.NONE),
+        iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP), iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
+    ))
     s.addLayer(LineLayer(QIBLA, QIBLA).withProperties(lineColor("#0B6B50"), lineWidth(4f)))
     s.addLayer(LineLayer(PICK, PICK).withProperties(lineColor("#E07B00"), lineWidth(6f)))
     s.addImage(ARROW, arrowImage(density))
@@ -217,6 +230,16 @@ private fun arrowImage(density: Float): Bitmap {
     val c = Canvas(b); val p = Paint(Paint.ANTI_ALIAS_FLAG)
     p.color = 0xFFE07B00.toInt(); c.drawPath(path, p)
     p.style = Paint.Style.STROKE; p.strokeWidth = 2 * u; p.strokeJoin = Paint.Join.ROUND; p.color = -1; c.drawPath(path, p)
+    return b
+}
+
+/** The directions the Hanafi school accepts, around straight up. */
+private fun zoneImage(density: Float): Bitmap {
+    val n = (240 * density).toInt(); val z = Zone.HANAFI.toFloat(); val edge = 2 * density
+    val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); b.density = (density * 160).toInt()
+    val c = Canvas(b); val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    p.color = 0x2E8250C4; c.drawArc(edge, edge, n - edge, n - edge, -90f - z, 2 * z, true, p)
+    p.style = Paint.Style.STROKE; p.strokeWidth = edge; p.color = 0xFF8250C4.toInt(); c.drawArc(edge, edge, n - edge, n - edge, -90f - z, 2 * z, true, p)
     return b
 }
 
@@ -265,6 +288,7 @@ private const val AREA = "app-area"
 private const val PICK = "app-pick"
 private const val YOU = "app-you"
 private const val AIM = "app-aim"
+private const val ZONE = "app-zone"
 private const val FACING = "app-facing"
 private const val BUILDINGS = "app-buildings"
 private const val BEAM = "app-beam"

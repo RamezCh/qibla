@@ -2,7 +2,12 @@ package app.qibla.ui
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +57,7 @@ import app.qibla.core.Level
 import app.qibla.core.Problem
 import app.qibla.core.Quality
 import app.qibla.core.Source
+import app.qibla.core.Zone
 import app.qibla.location.PlaceKind
 import app.qibla.map.MapAreas
 import java.text.NumberFormat
@@ -68,7 +74,7 @@ fun Direction(state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onAgain: 
 
     // The text below must stay on screen, so the picture takes what is left.
     BoxWithConstraints(modifier) {
-    val picture = (maxHeight - 340.dp).coerceIn(170.dp, 330.dp)
+    val picture = (maxHeight - 365.dp).coerceIn(160.dp, 330.dp)
     Column(
         Modifier.fillMaxWidth().heightIn(min = maxHeight).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -88,15 +94,19 @@ fun Direction(state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onAgain: 
         }
         val place = state.place
         val f = facing(state)
+        val hanafi = Zone.hanafiApplies(state.qibla?.distance ?: 0.0)
+        // On the dial the zones move with the compass, so a bad reading would put them in the wrong place.
+        val zones = turn != null && reading?.level != Level.BAD
         when {
-            state.look == Look.ARROW || place == null -> Dial(turn, arrow, if (state.aligned) colors.primary else colors.outlineVariant, picture + 40.dp)
+            state.look == Look.ARROW || place == null -> {
+                Dial(turn, arrow, if (state.aligned) colors.primary else colors.outlineVariant, picture + 40.dp, zones, hanafi)
+                if (zones) Legend(true, hanafi)
+            }
             !state.mapReady -> Text(stringResource(R.string.map_offline), Modifier.padding(24.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
             else -> {
                 QiblaMap(place, areas, f, state.look == Look.MAP_3D, Modifier.fillMaxWidth().height(picture).clip(RoundedCornerShape(16.dp)))
-                Text(
-                    stringResource(if (f?.trusted == false) R.string.facing_untrusted else R.string.map_legend), Modifier.padding(top = 4.dp),
-                    color = if (f?.trusted == false) colors.error else colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
-                )
+                Legend(f?.trusted != false, hanafi)
+                if (f?.trusted == false) Text(stringResource(R.string.facing_untrusted), color = colors.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }
         }
 
@@ -111,9 +121,10 @@ fun Direction(state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onAgain: 
 
         state.qibla?.let {
             Text(
-                stringResource(R.string.qibla_from_north, it.azimuth.roundToInt() % 360, NumberFormat.getIntegerInstance().format((it.distance / 1000).roundToInt())) +
-                    // Both numbers together let people compare with another map or compass.
-                    (state.tracked?.heading?.let { h -> "\n" + stringResource(R.string.you_face, h.roundToInt() % 360) } ?: ""),
+                // Both numbers together let people compare with another map or compass.
+                stringResource(R.string.qibla_at, it.azimuth.roundToInt() % 360) +
+                    (state.tracked?.heading?.let { h -> " · " + stringResource(R.string.you_face, h.roundToInt() % 360) } ?: "") + "\n" +
+                    stringResource(R.string.north_is_zero, NumberFormat.getIntegerInstance().format((it.distance / 1000).roundToInt())),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(vertical = 8.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
             )
@@ -137,8 +148,27 @@ fun placeText(state: UiState): String {
 @Composable
 private fun nearText(state: UiState) = stringResource(if ((state.qibla?.distance ?: 0.0) < 100_000) R.string.p_near else R.string.p_where)
 
+private val Purple = Color(0xFF8250C4)
+private val Blue = Color(0xFF1D6FD1)
+
+/** What the colours mean, on the dial and on the map. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Dial(turn: Double?, arrow: Color, ring: Color, size: Dp) {
+private fun Legend(trusted: Boolean, hanafi: Boolean) {
+    @Composable fun item(color: Color, text: Int) = Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).background(color, RoundedCornerShape(3.dp)))
+        Text(stringResource(text), Modifier.padding(start = 5.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+    FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {
+        item(if (trusted) Blue else Color(0xFF8A8F8C), R.string.legend_you)
+        item(MaterialTheme.colorScheme.primary, R.string.legend_exact)
+        if (hanafi) item(Purple, R.string.legend_hanafi)
+    }
+}
+
+@Composable
+private fun Dial(turn: Double?, arrow: Color, ring: Color, size: Dp, zones: Boolean, hanafi: Boolean) {
+    val green = MaterialTheme.colorScheme.primary
     val label = stringResource(R.string.dial)
     val marker = MaterialTheme.colorScheme.onBackground
     Canvas(Modifier.widthIn(max = size).fillMaxWidth().aspectRatio(1f).padding(12.dp).semantics { contentDescription = label }) {
@@ -147,7 +177,7 @@ private fun Dial(turn: Double?, arrow: Color, ring: Color, size: Dp) {
         val inner = r - 14 * u
         drawCircle(ring, inner, style = Stroke(2 * u))
         // A beam to the top of the screen: the way you are facing. The same beam is on the map.
-        val blue = Color(0xFF1D6FD1)
+        val blue = Blue
         drawArc(
             Brush.radialGradient(listOf(blue.copy(alpha = 0.45f), blue.copy(alpha = 0.10f)), center, inner),
             -90f - 25, 50f, true, Offset(center.x - inner, center.y - inner), Size(inner * 2, inner * 2),
@@ -155,6 +185,15 @@ private fun Dial(turn: Double?, arrow: Color, ring: Color, size: Dp) {
         drawLine(marker, Offset(center.x, center.y - inner - 5 * u), Offset(center.x, center.y - inner + 5 * u), 3 * u)
         if (turn == null) return@Canvas
         rotate(turn.toFloat()) {
+            if (zones) {
+                if (hanafi) {
+                    val z = Zone.HANAFI.toFloat()
+                    val corner = Offset(center.x - inner, center.y - inner)
+                    drawArc(Purple.copy(alpha = 0.10f), -90f - z, 2 * z, true, corner, Size(inner * 2, inner * 2))
+                    drawArc(Purple, -90f - z, 2 * z, false, corner, Size(inner * 2, inner * 2), style = Stroke(5 * u))
+                }
+                drawLine(green, center, Offset(center.x, center.y - inner), 4 * u)
+            }
             kaaba(Offset(center.x, center.y - inner), 15 * u)
             val a = Path().apply {
                 moveTo(center.x, center.y - 62 * u)

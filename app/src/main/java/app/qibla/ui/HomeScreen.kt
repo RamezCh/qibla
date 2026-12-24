@@ -132,6 +132,8 @@ fun GuideScreen(onCalibrate: () -> Unit, onBack: () -> Unit) {
         section(R.string.guide_room_title, R.string.guide_map_offline, R.string.guide_room, Clip.ROOM)
         section(R.string.guide_carry_title, R.string.guide_offline, R.string.guide_carry, Clip.CARRY)
         section(R.string.guide_check_title, R.string.guide_offline, R.string.guide_check, calibration = null)
+        Text(stringResource(R.string.zone_title), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.zone_body))
         Text(stringResource(R.string.guide_limits), Modifier.padding(vertical = 16.dp), color = colors.onSurfaceVariant)
     }
 }
