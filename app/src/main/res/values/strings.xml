@@ -84,7 +84,7 @@
     <string name="guide_moon">Not affected by metal or magnets. Hold the phone flat and point its top at the spot right below the moon.</string>
     <string name="guide_map_title">Map, when you can see outside</string>
     <string name="guide_room_title">Map, in a room with no view</string>
-    <string name="guide_room">You only need to know which wall of your room is an outer wall of the building. On the map, choose \"In a room\" and tap that wall. Then hold the phone flat with its top edge touching the wall from the inside, and tap \"Lined up\".</string>
+    <string name="guide_room">You only need to know which wall of your room is an outer wall of the building. On the map, choose \"In a room\" and tap that wall. Then hold the phone flat with its top pointing straight out through that wall, and tap \"Lined up\". You can do it from anywhere in the room. For the most exact result, hold the phone\'s top edge against the wall.</string>
     <string name="guide_carry_title">Bring the direction inside</string>
     <string name="guide_carry">You can also line up outside, at a window or in a doorway, then walk to your place. The app follows your turns for up to two minutes. Keep the app open and the phone roughly flat.</string>
     <string name="guide_compass">The quickest. Best outdoors, away from cars, metal, magnets and electronics. If the app warns you, move away or use another method.</string>
@@ -103,7 +103,7 @@
     <string name="map_tap_room">Tap the outer wall of your room</string>
     <string name="map_hint_room">No view needed. Find your building and tap the outer wall that your room touches.</string>
     <string name="map_missed_room">No clear wall there. Zoom in and tap right on the edge of your building.</string>
-    <string name="map_point_room">Hold the phone flat inside, with its top edge touching that wall.</string>
+    <string name="map_point_room">Point the top of the phone straight out through that wall. Touching the wall isn\'t needed, but makes it more exact.</string>
     <string name="comma">", "</string>
     <string name="place_pinned">Your spot on the map</string>
     <string name="spot_set">Set my spot</string>
@@ -135,4 +135,5 @@
     <string name="sun_not_now">The sun can\'t be used right now. It has set, or is too low or almost overhead. These are the steps for later.</string>
     <string name="moon_now">You can use the moon now, if you can see it.</string>
     <string name="moon_not_now">The moon can\'t be used right now. It is down, too low, too high, too thin, or hidden by daylight. These are the steps for later.</string>
+    <string name="p_where">Your phone isn\'t sure where you are yet. Wait a moment, or choose a city.</string>
 </resources>

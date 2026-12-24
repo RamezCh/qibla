@@ -3,6 +3,7 @@ package app.qibla.ui
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -40,6 +41,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.qibla.Look
@@ -64,8 +66,11 @@ fun Direction(state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onAgain: 
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(state.aligned) { if (state.aligned) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
 
+    // The text below must stay on screen, so the picture takes what is left.
+    BoxWithConstraints(modifier) {
+    val picture = (maxHeight - 340.dp).coerceIn(170.dp, 330.dp)
     Column(
-        modifier.verticalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth().heightIn(min = maxHeight).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -84,10 +89,10 @@ fun Direction(state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onAgain: 
         val place = state.place
         val f = facing(state)
         when {
-            state.look == Look.ARROW || place == null -> Dial(turn, arrow, if (state.aligned) colors.primary else colors.outlineVariant)
+            state.look == Look.ARROW || place == null -> Dial(turn, arrow, if (state.aligned) colors.primary else colors.outlineVariant, picture + 40.dp)
             !state.mapReady -> Text(stringResource(R.string.map_offline), Modifier.padding(24.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
             else -> {
-                QiblaMap(place, areas, f, state.look == Look.MAP_3D, Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(16.dp)))
+                QiblaMap(place, areas, f, state.look == Look.MAP_3D, Modifier.fillMaxWidth().height(picture).clip(RoundedCornerShape(16.dp)))
                 Text(
                     stringResource(if (f?.trusted == false) R.string.facing_untrusted else R.string.map_legend), Modifier.padding(top = 4.dp),
                     color = if (f?.trusted == false) colors.error else colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
@@ -95,7 +100,7 @@ fun Direction(state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onAgain: 
             }
         }
 
-        Column(Modifier.heightIn(min = 170.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Guidance(turn, state.aligned, reading?.level)
             Spacer(Modifier.heightIn(min = 16.dp))
             if (state.tracked?.source == Source.ALIGNED) AlignedStatus(state, onAgain) else if (reading != null) {
@@ -114,6 +119,7 @@ fun Direction(state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onAgain: 
             )
         }
     }
+    }
 }
 
 @Composable
@@ -121,18 +127,22 @@ fun placeText(state: UiState): String {
     val p = state.place ?: return ""
     return when (p.kind) {
         PlaceKind.CITY -> p.name.orEmpty()
-        PlaceKind.FIX -> if (p.errorMetres > 0) stringResource(R.string.place_fix_error, ceil(p.errorMetres).toInt()) else stringResource(R.string.place_fix)
+        PlaceKind.FIX -> if (p.errorMetres in 1.0..10_000.0) stringResource(R.string.place_fix_error, ceil(p.errorMetres).toInt()) else stringResource(R.string.place_fix)
         PlaceKind.PINNED -> stringResource(R.string.place_pinned)
         PlaceKind.SAVED -> stringResource(R.string.place_saved, DateUtils.getRelativeTimeSpanString(p.epochMillis).toString())
     }
 }
 
+/** The direction is unclear because of the location: either the Kaaba is close, or the phone has no idea where it is. */
 @Composable
-private fun Dial(turn: Double?, arrow: Color, ring: Color) {
+private fun nearText(state: UiState) = stringResource(if ((state.qibla?.distance ?: 0.0) < 100_000) R.string.p_near else R.string.p_where)
+
+@Composable
+private fun Dial(turn: Double?, arrow: Color, ring: Color, size: Dp) {
     val label = stringResource(R.string.dial)
     val marker = MaterialTheme.colorScheme.onBackground
-    Canvas(Modifier.widthIn(max = 320.dp).fillMaxWidth().aspectRatio(1f).padding(12.dp).semantics { contentDescription = label }) {
-        val r = size.minDimension / 2
+    Canvas(Modifier.widthIn(max = size).fillMaxWidth().aspectRatio(1f).padding(12.dp).semantics { contentDescription = label }) {
+        val r = this.size.minDimension / 2
         val u = r / 100
         val inner = r - 14 * u
         drawCircle(ring, inner, style = Stroke(2 * u))
@@ -195,7 +205,7 @@ private fun Status(state: UiState) {
         Problem.INTERFERENCE -> stringResource(R.string.p_interference)
         Problem.NEEDS_CALIBRATION -> stringResource(R.string.p_calibrate)
         Problem.FIELD_TOO_WEAK -> stringResource(R.string.p_weak)
-        Problem.NEAR_KAABA -> stringResource(R.string.p_near)
+        Problem.NEAR_KAABA -> nearText(state)
         Problem.MODEL_EXPIRED -> stringResource(R.string.p_expired)
     }
     Text(help, Modifier.padding(top = 4.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
@@ -210,7 +220,7 @@ private fun AlignedStatus(state: UiState, onAgain: () -> Unit) {
     val expired = reading.level == Level.BAD && reading.problem == Problem.NONE
     val title = when {
         reading.problem == Problem.NOT_FLAT -> stringResource(R.string.p_not_flat)
-        reading.problem == Problem.NEAR_KAABA -> stringResource(R.string.p_near)
+        reading.problem == Problem.NEAR_KAABA -> nearText(state)
         expired -> stringResource(R.string.set_expired)
         else -> stringResource(if (state.alignedBy == Tab.MAP) R.string.set_by_map else R.string.set_by_sky) + stringResource(R.string.comma) +
             stringResource(R.string.error_about, ceil(reading.error).toInt())
