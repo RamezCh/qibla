@@ -14,6 +14,7 @@ android {
         versionName = "0.2"
     }
     buildFeatures { compose = true }
+    packaging { jniLibs { useLegacyPackaging = true } } // compressed, so the file is small enough to share
     // One small file per phone type; current phones use arm64-v8a.
     splits { abi { isEnable = true; reset(); include("arm64-v8a", "armeabi-v7a", "x86_64"); isUniversalApk = false } }
     compileOptions {
