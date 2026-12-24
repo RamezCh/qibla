@@ -1,12 +1,14 @@
 package app.qibla.ui
 
 import android.graphics.RectF
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -14,55 +16,36 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.qibla.R
 import app.qibla.UiState
-import app.qibla.core.Geo
 import app.qibla.core.LatLon
+import app.qibla.core.Level
 import app.qibla.core.MapLine
 import app.qibla.core.MapLines
+import app.qibla.core.Problem
 import app.qibla.core.turn
 import app.qibla.location.PlaceKind
 import app.qibla.map.MapAreas
 import app.qibla.map.Saving
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapView
-import org.maplibre.android.maps.Style
-import org.maplibre.android.style.layers.CircleLayer
-import org.maplibre.android.style.layers.FillExtrusionLayer
 import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
-import org.maplibre.android.style.layers.PropertyFactory.circleColor
-import org.maplibre.android.style.layers.PropertyFactory.circleRadius
-import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
-import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
-import org.maplibre.android.style.layers.PropertyFactory.lineColor
-import org.maplibre.android.style.layers.PropertyFactory.lineWidth
-import org.maplibre.android.style.sources.GeoJsonSource
-import org.maplibre.geojson.Feature
-import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Geometry
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.MultiLineString
@@ -70,95 +53,78 @@ import org.maplibre.geojson.MultiPolygon
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 
+/** What the phone is lined up with. ROOM needs no view outside, only the building's outer wall. */
+private enum class Pick(val chip: Int, val title: Int, val hint: Int, val missed: Int, val then: Int) {
+    STREET(R.string.map_wall, R.string.map_tap_wall, R.string.map_hint, R.string.map_missed, R.string.map_point_wall),
+    ROOM(R.string.map_room, R.string.map_tap_room, R.string.map_hint_room, R.string.map_missed_room, R.string.map_point_room),
+    LANDMARK(R.string.map_landmark, R.string.map_tap_landmark, R.string.map_hint, R.string.map_too_close, R.string.map_point_landmark),
+}
+
+fun facing(state: UiState): Facing? {
+    val t = state.tracked ?: return null
+    if (t.reading.problem == Problem.NOT_FLAT) return null
+    return t.heading?.let { Facing(it, t.reading.level != Level.BAD) }
+}
+
 @Composable
 fun MapAligner(state: UiState, areas: MapAreas, onAreasChanged: () -> Unit, onLinedUp: (MapLine) -> Unit, modifier: Modifier = Modifier) {
     val place = state.place ?: return
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current.density
-    var landmark by remember { mutableStateOf(false) }
-    var line by remember { mutableStateOf<MapLine?>(null) }
+    var pick by rememberSaveable { mutableStateOf(Pick.STREET) }
+    var line by remember(rememberAnchor(place)) { mutableStateOf<MapLine?>(null) }
     var missed by remember { mutableStateOf(false) }
-    var map by remember { mutableStateOf<MapLibreMap?>(null) }
-    var style by remember { mutableStateOf<Style?>(null) }
-    val here by rememberUpdatedState(place)
     val saving by areas.saving.collectAsStateWithLifecycle()
 
     Column(modifier) {
-        Text(
-            stringResource(if (landmark) R.string.map_tap_landmark else R.string.map_tap_wall),
-            Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium,
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.CenterHorizontally)) {
-            FilterChip(!landmark, { landmark = false; line = null }, { Text(stringResource(R.string.map_wall)) })
-            FilterChip(landmark, { landmark = true; line = null }, { Text(stringResource(R.string.map_landmark)) })
+        Text(stringResource(pick.title), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.align(Alignment.CenterHorizontally).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Pick.entries.forEach { p -> FilterChip(pick == p, { pick = p; line = null; missed = false }, { Text(stringResource(p.chip)) }) }
         }
         if (!state.mapReady) {
             Text(stringResource(R.string.map_offline), Modifier.weight(1f).padding(24.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
-        } else {
-            val view = rememberMapView()
-            LaunchedEffect(view) {
-                view.getMapAsync { m ->
-                    m.cameraPosition = CameraPosition.Builder().target(LatLng(here.at.lat, here.at.lon)).zoom(if (here.kind == PlaceKind.CITY) 13.0 else 17.0).build()
-                    m.uiSettings.isRotateGesturesEnabled = false
-                    m.uiSettings.isTiltGesturesEnabled = false
-                    m.setStyle(areas.style(here.at)) { s ->
-                        listOf(QIBLA, PICK, YOU, AIM).forEach { s.addSource(GeoJsonSource(it)) }
-                        s.addLayer(LineLayer(QIBLA, QIBLA).withProperties(lineColor("#0B6B50"), lineWidth(4f)))
-                        s.addLayer(LineLayer(PICK, PICK).withProperties(lineColor("#E07B00"), lineWidth(6f)))
-                        s.addLayer(CircleLayer(YOU, YOU).withProperties(circleColor("#0B6B50"), circleRadius(7f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(3f)))
-                        s.addLayer(CircleLayer(AIM, AIM).withProperties(circleColor("#E07B00"), circleRadius(8f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(2f)))
-                        style = s
-                    }
-                    map = m
+            return@Column
+        }
+        val f = facing(state)
+        QiblaMap(place, areas, f, threeD = false, Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp)), line) { m, p ->
+            line = find(pick, m, p, place.at, place.errorMetres, 28 * density)
+            missed = line == null
+        }
+        Column(Modifier.fillMaxWidth().heightIn(min = 128.dp)) {
+            val l = line
+            if (l == null) {
+                val text = when {
+                    missed -> pick.missed
+                    pick == Pick.LANDMARK && place.kind == PlaceKind.CITY -> R.string.map_needs_fix
+                    else -> pick.hint
                 }
-            }
-            DisposableEffect(map, landmark) {
-                val m = map ?: return@DisposableEffect onDispose { }
-                val click = MapLibreMap.OnMapClickListener { p ->
-                    val tap = LatLon(p.latitude, p.longitude)
-                    val found = if (landmark) MapLines.landmark(here.at, tap, here.errorMetres) else {
-                        val c = m.projection.toScreenLocation(p); val reach = 28 * density
-                        val layers = m.style?.layers.orEmpty().filter { sourceLayer(it) in listOf("building", "transportation") }.map { it.id }
-                        val shapes = m.queryRenderedFeatures(RectF(c.x - reach, c.y - reach, c.x + reach, c.y + reach), *layers.toTypedArray())
-                            .mapNotNull { it.geometry() }.flatMap(::outlines)
-                        MapLines.nearest(tap, shapes, reach * m.projection.getMetersPerPixelAtLatitude(p.latitude))
-                    }
-                    line = found; missed = found == null
-                    true
-                }
-                m.addOnMapClickListener(click)
-                onDispose { m.removeOnMapClickListener(click) }
-            }
-            LaunchedEffect(style, place.at) {
-                style?.getSourceAs<GeoJsonSource>(YOU)?.setGeoJson(point(place.at))
-                style?.getSourceAs<GeoJsonSource>(QIBLA)?.setGeoJson(LineString.fromLngLats(Geo.path(place.at, Geo.KAABA, 100).map(::pt)))
-            }
-            LaunchedEffect(style, line) {
-                val l = line
-                val none = FeatureCollection.fromFeatures(emptyList())
-                style?.getSourceAs<GeoJsonSource>(PICK)?.let { if (l == null) it.setGeoJson(none) else it.setGeoJson(LineString.fromLngLats(listOf(pt(l.from), pt(l.to)))) }
-                style?.getSourceAs<GeoJsonSource>(AIM)?.let { if (l == null) it.setGeoJson(none) else it.setGeoJson(point(l.to)) }
-            }
-            AndroidView({ view }, Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp)))
-            Column(Modifier.fillMaxWidth().heightIn(min = 128.dp)) {
-                val l = line
-                if (l == null) {
-                    Text(
-                        stringResource(if (missed) (if (landmark) R.string.map_too_close else R.string.map_missed) else if (landmark && place.kind == PlaceKind.CITY) R.string.map_needs_fix else R.string.map_hint),
-                        Modifier.padding(top = 8.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
-                    )
-                    SaveRow(areas, saving, place.at, onAreasChanged)
-                } else {
-                    Text(stringResource(if (landmark) R.string.map_point_landmark else R.string.map_point_wall), Modifier.padding(top = 8.dp))
-                    if (!state.hasGyroscope) state.qibla?.let { Text(angleFrom(turn(l.bearing, it.azimuth))) }
-                    else Row {
-                        if (!landmark) TextButton({ line = l.flipped() }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.map_flip)) }
-                        LineUpButton(state, Modifier.weight(1f)) { onLinedUp(l) }
-                    }
+                Text(stringResource(text), Modifier.padding(top = 8.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                if (f != null && !f.trusted && !missed) Text(stringResource(R.string.facing_untrusted), color = colors.error, style = MaterialTheme.typography.bodyMedium)
+                SaveRow(areas, saving, place.at, onAreasChanged)
+            } else {
+                Text(stringResource(pick.then), Modifier.padding(top = 8.dp))
+                if (!state.hasGyroscope) state.qibla?.let { Text(angleFrom(turn(l.bearing, it.azimuth))) }
+                else Row {
+                    if (pick == Pick.STREET) TextButton({ line = l.flipped() }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.map_flip)) }
+                    LineUpButton(state, Modifier.weight(1f)) { onLinedUp(l) }
                 }
             }
         }
     }
+}
+
+private fun find(pick: Pick, m: MapLibreMap, p: LatLng, you: LatLon, error: Double, reach: Float): MapLine? {
+    val tap = LatLon(p.latitude, p.longitude)
+    if (pick == Pick.LANDMARK) return MapLines.landmark(you, tap, error)
+    val c = m.projection.toScreenLocation(p)
+    val wanted = if (pick == Pick.ROOM) listOf("building") else listOf("building", "transportation")
+    val layers = m.style?.layers.orEmpty().filter { l ->
+        when (l) { is LineLayer -> l.sourceLayer; is FillLayer -> l.sourceLayer; else -> null } in wanted
+    }.map { it.id }
+    val shapes = m.queryRenderedFeatures(RectF(c.x - reach, c.y - reach, c.x + reach, c.y + reach), *layers.toTypedArray())
+        .mapNotNull { it.geometry() }
+    val metres = reach * m.projection.getMetersPerPixelAtLatitude(p.latitude)
+    return if (pick == Pick.ROOM) MapLines.outerWall(tap, shapes.flatMap(::polygons), metres) else MapLines.nearest(tap, shapes.flatMap(::outlines), metres)
 }
 
 @Composable
@@ -166,7 +132,7 @@ private fun SaveRow(areas: MapAreas, saving: Saving, at: LatLon, onChanged: () -
     val area = areas.saved(at)
     when {
         saving is Saving.Running -> Text(stringResource(R.string.map_saving, saving.percent), Modifier.padding(vertical = 14.dp))
-        area != null -> Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        area != null -> Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.map_saved), Modifier.weight(1f))
             TextButton({ areas.remove(area, onChanged) }) { Text(stringResource(R.string.map_remove)) }
         }
@@ -188,52 +154,16 @@ fun LineUpButton(state: UiState, modifier: Modifier = Modifier, onClick: () -> U
     }
 }
 
-@Composable
-private fun rememberMapView(): MapView {
-    val context = LocalContext.current
-    val owner = LocalLifecycleOwner.current
-    val view = remember { MapView(context).apply { onCreate(null) } }
-    DisposableEffect(owner) {
-        val o = LifecycleEventObserver { _, e ->
-            when (e) {
-                Lifecycle.Event.ON_START -> view.onStart()
-                Lifecycle.Event.ON_RESUME -> view.onResume()
-                Lifecycle.Event.ON_PAUSE -> view.onPause()
-                Lifecycle.Event.ON_STOP -> view.onStop()
-                else -> Unit
-            }
-        }
-        owner.lifecycle.addObserver(o)
-        onDispose {
-            owner.lifecycle.removeObserver(o)
-            if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) view.onPause()
-            if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) view.onStop()
-            view.onDestroy()
-        }
-    }
-    return view
-}
-
-private const val QIBLA = "app-qibla"
-private const val PICK = "app-pick"
-private const val YOU = "app-you"
-private const val AIM = "app-aim"
-
-private fun sourceLayer(l: org.maplibre.android.style.layers.Layer) = when (l) {
-    is LineLayer -> l.sourceLayer
-    is FillLayer -> l.sourceLayer
-    is FillExtrusionLayer -> l.sourceLayer
-    else -> null
-}
-
-private fun pt(p: LatLon): Point = Point.fromLngLat(p.lon, p.lat)
-private fun point(p: LatLon): Feature = Feature.fromGeometry(pt(p))
 private fun List<Point>.places() = map { LatLon(it.latitude(), it.longitude()) }
+
+private fun polygons(g: Geometry): List<List<List<LatLon>>> = when (g) {
+    is Polygon -> listOf(g.coordinates().map { it.places() })
+    is MultiPolygon -> g.coordinates().map { p -> p.map { it.places() } }
+    else -> emptyList()
+}
 
 private fun outlines(g: Geometry): List<List<LatLon>> = when (g) {
     is LineString -> listOf(g.coordinates().places())
     is MultiLineString -> g.coordinates().map { it.places() }
-    is Polygon -> g.coordinates().map { it.places() }
-    is MultiPolygon -> g.coordinates().flatten().map { it.places() }
-    else -> emptyList()
+    else -> polygons(g).flatten()
 }

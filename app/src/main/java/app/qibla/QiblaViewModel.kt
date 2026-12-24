@@ -43,6 +43,7 @@ data class UiState(
     val aligned: Boolean = false,
     val locationAllowed: Boolean = false,
     val tab: Tab = Tab.COMPASS,
+    val look: Look = Look.ARROW,
     /** The tab whose alignment is in use, if any. */
     val alignedBy: Tab? = null,
     /** How far the last alignment was from the one before it. */
@@ -56,6 +57,9 @@ data class UiState(
 
 enum class Tab { COMPASS, SKY, MAP }
 
+/** How the direction is shown. */
+enum class Look { ARROW, MAP_2D, MAP_3D }
+
 class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     val places = Places(app)
     val areas by lazy { MapAreas(app) }
@@ -66,7 +70,9 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     private var last: Tick? = null
     private var ticker: Job? = null
 
-    private val _state = MutableStateFlow(UiState(locationAllowed = places.allowed(), hasGyroscope = sensors.hasGyroscope))
+    private val looks = app.getSharedPreferences("look", Application.MODE_PRIVATE)
+
+    private val _state = MutableStateFlow(UiState(look = Look.entries.firstOrNull { it.name == looks.getString("look", null) } ?: Look.ARROW, locationAllowed = places.allowed(), hasGyroscope = sensors.hasGyroscope))
     val state: StateFlow<UiState> = _state
 
     init { places.remembered()?.let(::setPlace) }
@@ -90,6 +96,8 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         ))
         _state.update { it.copy(sky = SkyTargets.now(place.at, now), advice = advice, mapReady = ready) }
     }
+
+    fun show(look: Look) { looks.edit().putString("look", look.name).apply(); _state.update { it.copy(look = look) } }
 
     fun select(tab: Tab) = _state.update { it.copy(tab = tab) }
 

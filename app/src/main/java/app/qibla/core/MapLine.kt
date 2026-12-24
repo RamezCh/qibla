@@ -6,7 +6,10 @@ import kotlin.math.hypot
 import kotlin.math.sqrt
 
 /** Something on the map that the phone can be lined up with. [error] is an estimate in degrees. */
-data class MapLine(val from: LatLon, val to: LatLon, val bearing: Double, val length: Double, val error: Double) {
+data class MapLine(val from: LatLon, val to: LatLon, val bearing: Double, val length: Double, val error: Double,
+    /** The wall to show when the line points away from it instead of along it. */
+    val wall: Pair<LatLon, LatLon>? = null,
+) {
     fun flipped() = copy(from = to, to = from, bearing = norm360(bearing + 180))
 }
 
@@ -33,6 +36,33 @@ object MapLines {
         while (from > 0 && same(from - 1)) from--
         return line(s[from], s[to])
     }
+
+    /**
+     * The outer wall closest to [tap], for a room with no view: the phone's top edge goes against that wall from the
+     * inside, so it points straight out of the building. Each polygon is its outline followed by any courtyards.
+     */
+    fun outerWall(tap: LatLon, polygons: List<List<List<LatLon>>>, reachMetres: Double): MapLine? =
+        polygons.mapNotNull { p -> nearest(tap, p, reachMetres)?.let { p to it } }
+            .minByOrNull { (_, l) -> distance(tap, l.from, l.to) }
+            ?.let { (p, l) ->
+                val mid = LatLon((l.from.lat + l.to.lat) / 2, l.from.lon + turn(l.from.lon, l.to.lon) / 2)
+                val right = norm360(l.bearing + 90); val left = norm360(l.bearing - 90)
+                val rightInside = inside(step(mid, right, 0.7), p); val leftInside = inside(step(mid, left, 0.7), p)
+                if (rightInside == leftInside) return@let null // cannot tell which side is indoors
+                val out = if (rightInside) left else right
+                l.copy(from = mid, to = step(mid, out, 8.0), bearing = out, wall = l.from to l.to)
+            }
+
+    private fun step(p: LatLon, bearing: Double, metres: Double) = LatLon(
+        p.lat + metres * cos(bearing * DEG) / 110574, p.lon + metres * kotlin.math.sin(bearing * DEG) / (111320 * cos(p.lat * DEG)),
+    )
+
+    /** Even-odd rule, so courtyards count as outside. */
+    private fun inside(p: LatLon, rings: List<List<LatLon>>): Boolean = rings.sumOf { r ->
+        r.zipWithNext().count { (a, b) ->
+            (a.lat > p.lat) != (b.lat > p.lat) && p.lon < (b.lon - a.lon) * (p.lat - a.lat) / (b.lat - a.lat) + a.lon
+        }
+    } % 2 == 1
 
     /** From you to something you can see. Better the farther away it is. */
     fun landmark(you: LatLon, target: LatLon, locationError: Double): MapLine? {

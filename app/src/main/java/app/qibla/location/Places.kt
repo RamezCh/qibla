@@ -17,15 +17,24 @@ enum class PlaceKind { FIX, SAVED, CITY }
 
 data class Place(val at: LatLon, val errorMetres: Double, val kind: PlaceKind, val epochMillis: Long, val name: String? = null)
 
-data class City(val name: String, val country: String, val at: LatLon) {
+data class City(val name: String, val country: String, val at: LatLon, val arabic: List<String> = emptyList()) {
     /** Lower case without accents, so "sao" finds São Paulo. */
     val key = plain(name)
+    private val arabicKeys = arabic.map(::plain)
+
+    /** The name to show for this search, or null when it does not match. An Arabic search shows the spelling that matched. */
+    fun match(q: String, inArabic: Boolean = false): String? {
+        if (key.startsWith(q)) return if (inArabic) arabic.firstOrNull() ?: name else name
+        return arabicKeys.indexOfFirst { it.startsWith(q) }.takeIf { it >= 0 }?.let { arabic[it] }
+    }
 }
 
 private val MARKS = Regex("\\p{Mn}+")
 
 fun plain(s: String): String =
     (if (s.all { it.code < 128 }) s else Normalizer.normalize(s, Normalizer.Form.NFD).replace(MARKS, "")).lowercase(Locale.ROOT)
+        // Arabic spellings that people mix.
+        .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي').replace("ـ", "")
 
 /** Location from the phone itself (GPS works without internet), the last saved one, or a chosen city. */
 class Places(private val context: Context) {
@@ -40,7 +49,7 @@ class Places(private val context: Context) {
     /** Largest cities first. Data: GeoNames, CC BY 4.0. */
     val cities: List<City> by lazy {
         context.assets.open("cities.tsv").bufferedReader().useLines { lines ->
-            lines.map { it.split('\t') }.map { City(it[0], it[1], LatLon(it[2].toDouble(), it[3].toDouble())) }.toList()
+            lines.map { it.split('\t') }.map { City(it[0], it[1], LatLon(it[2].toDouble(), it[3].toDouble()), it[4].split('|').filter(String::isNotEmpty)) }.toList()
         }
     }
 

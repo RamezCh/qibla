@@ -1,6 +1,5 @@
 package app.qibla.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,15 +20,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.qibla.Look
 import app.qibla.R
 import app.qibla.Tab
 import app.qibla.UiState
@@ -42,7 +37,7 @@ import app.qibla.map.MapAreas
 
 @Composable
 fun HomeScreen(
-    state: UiState, areas: MapAreas, onChangePlace: () -> Unit, onTab: (Tab) -> Unit, onGuide: () -> Unit,
+    state: UiState, areas: MapAreas, onChangePlace: () -> Unit, onTab: (Tab) -> Unit, onLook: (Look) -> Unit, onGuide: () -> Unit,
     onAreasChanged: () -> Unit, onSky: (SkyTarget) -> Unit, onMap: (MapLine) -> Unit, onAgain: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -53,7 +48,7 @@ fun HomeScreen(
         }
         val body = Modifier.weight(1f).fillMaxWidth()
         when {
-            state.tab == Tab.COMPASS || state.alignedBy == state.tab -> Direction(state, onAgain, body)
+            state.tab == Tab.COMPASS || state.alignedBy == state.tab -> Direction(state, areas, onLook, onAgain, body)
             state.tab == Tab.SKY -> SkyAligner(state, onSky, body)
             else -> MapAligner(state, areas, onAreasChanged, onMap, body)
         }
@@ -91,35 +86,12 @@ private fun SkyAligner(state: UiState, onLinedUp: (SkyTarget) -> Unit, modifier:
         }
         val sun = target.method == Method.SUN
         Text(stringResource(if (sun) R.string.sun_title else R.string.moon_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        LineUpPicture(sun)
+        GuideClip(if (sun) Clip.SHADOW else Clip.MOON)
         Text(stringResource(if (sun) R.string.sun_steps else R.string.moon_steps), color = colors.onSurfaceVariant)
         if (sun) Text(stringResource(R.string.sun_safety), color = colors.error, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(4.dp))
         if (state.hasGyroscope) LineUpButton(state) { onLinedUp(target) }
         else state.qibla?.let { Text(angleFrom(turn(target.heading, it.azimuth)), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
-    }
-}
-
-/** The phone from above, its top edge pointing along the shadow, or at the moon. */
-@Composable
-private fun LineUpPicture(sun: Boolean) {
-    val ink = MaterialTheme.colorScheme.onBackground
-    val soft = MaterialTheme.colorScheme.outlineVariant
-    val accent = MaterialTheme.colorScheme.primary
-    Canvas(Modifier.fillMaxWidth().height(210.dp)) {
-        val u = size.height / 100; val x = center.x
-        if (sun) {
-            // Object at the bottom, its shadow running up beside the phone.
-            drawLine(soft, Offset(x - 22 * u, 88 * u), Offset(x - 22 * u, 8 * u), 7 * u, StrokeCap.Round)
-            drawCircle(ink, 5 * u, Offset(x - 22 * u, 90 * u))
-        } else {
-            drawCircle(ink, 7 * u, Offset(x, 9 * u))
-            drawCircle(soft, 6 * u, Offset(x + 3 * u, 7 * u))
-        }
-        drawRoundRect(ink, Offset(x - 13 * u, 34 * u), Size(26 * u, 52 * u), CornerRadius(4 * u), style = Stroke(1.6f * u))
-        drawLine(accent, Offset(x, 76 * u), Offset(x, 44 * u), 2.4f * u, StrokeCap.Round)
-        drawLine(accent, Offset(x, 43 * u), Offset(x - 6 * u, 51 * u), 2.4f * u, StrokeCap.Round)
-        drawLine(accent, Offset(x, 43 * u), Offset(x + 6 * u, 51 * u), 2.4f * u, StrokeCap.Round)
     }
 }
 
@@ -132,14 +104,18 @@ fun GuideScreen(onBack: () -> Unit) {
             TextButton(onBack) { Text(stringResource(R.string.back)) }
         }
         Text(stringResource(R.string.guide_intro), color = colors.onSurfaceVariant)
-        @Composable fun section(title: Int, offline: Int, body: Int) {
+        @Composable fun section(title: Int, offline: Int, body: Int, clip: Clip? = null) {
             Text(stringResource(title), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(stringResource(offline), color = colors.primary, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
+            if (clip != null) GuideClip(clip, 170.dp)
             Text(stringResource(body))
         }
-        section(R.string.tab_compass, R.string.guide_offline, R.string.guide_compass)
-        section(R.string.guide_sky_title, R.string.guide_offline, R.string.guide_sky)
-        section(R.string.tab_map, R.string.guide_map_offline, R.string.guide_map)
+        section(R.string.tab_compass, R.string.guide_offline, R.string.guide_compass, Clip.COMPASS)
+        section(R.string.guide_sky_title, R.string.guide_offline, R.string.guide_sky, Clip.SHADOW)
+        section(R.string.guide_moon_title, R.string.guide_offline, R.string.guide_moon, Clip.MOON)
+        section(R.string.guide_map_title, R.string.guide_map_offline, R.string.guide_map, Clip.STREET)
+        section(R.string.guide_room_title, R.string.guide_map_offline, R.string.guide_room, Clip.ROOM)
+        section(R.string.guide_carry_title, R.string.guide_offline, R.string.guide_carry, Clip.CARRY)
         section(R.string.guide_check_title, R.string.guide_offline, R.string.guide_check)
         Text(stringResource(R.string.guide_limits), Modifier.padding(vertical = 16.dp), color = colors.onSurfaceVariant)
     }

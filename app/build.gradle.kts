@@ -10,10 +10,11 @@ android {
         applicationId = "app.qibla"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
     }
     buildFeatures { compose = true }
+    androidResources { generateLocaleConfig = true }
     packaging { jniLibs { useLegacyPackaging = true } } // compressed, so the file is small enough to share
     // One small file per phone type; current phones use arm64-v8a.
     splits { abi { isEnable = true; reset(); include("arm64-v8a", "armeabi-v7a", "x86_64"); isUniversalApk = false } }

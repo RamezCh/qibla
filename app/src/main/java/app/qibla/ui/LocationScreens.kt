@@ -24,10 +24,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.qibla.Language
 import app.qibla.R
 import app.qibla.location.City
 import app.qibla.location.Places
@@ -37,7 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun WelcomeScreen(searching: Boolean, onLocate: () -> Unit, onCity: () -> Unit) {
+fun WelcomeScreen(searching: Boolean, onLocate: () -> Unit, onCity: () -> Unit, onLanguage: () -> Unit) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
@@ -49,29 +51,32 @@ fun WelcomeScreen(searching: Boolean, onLocate: () -> Unit, onCity: () -> Unit) 
         )
         if (!searching) Button(onLocate, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.use_location)) }
         TextButton(onCity, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.choose_city)) }
+        TextButton(onLanguage, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.other_language)) }
     }
 }
 
 @Composable
-fun LocationScreen(places: Places, onLocate: () -> Unit, onBack: () -> Unit, onCity: (City) -> Unit) {
+fun LocationScreen(places: Places, onLocate: () -> Unit, onBack: () -> Unit, onLanguage: () -> Unit, onCity: (City) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    val found by produceState(emptyList<City>(), query) {
+    val inArabic = Language.isArabic(LocalContext.current)
+    val found by produceState(emptyList<Pair<String, City>>(), query, inArabic) {
         value = withContext(Dispatchers.Default) {
             val q = plain(query.trim())
-            places.cities.asSequence().filter { it.key.startsWith(q) }.take(50).toList()
+            places.cities.asSequence().mapNotNull { c -> c.match(q, inArabic)?.let { it to c } }.take(50).toList()
         }
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.location_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            TextButton(onLanguage) { Text(stringResource(R.string.other_language)) }
             TextButton(onBack) { Text(stringResource(R.string.back)) }
         }
         Button(onLocate, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 52.dp)) { Text(stringResource(R.string.use_location)) }
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.search_city)) }, singleLine = true)
         LazyColumn(Modifier.weight(1f)) {
-            items(found) { c ->
-                Row(Modifier.fillMaxWidth().clickable { onCity(c) }.padding(vertical = 14.dp)) {
-                    Text(c.name, Modifier.weight(1f))
+            items(found) { (name, c) ->
+                Row(Modifier.fillMaxWidth().clickable { onCity(c.copy(name = name)) }.padding(vertical = 14.dp)) {
+                    Text(name, Modifier.weight(1f))
                     Text(Locale.Builder().setRegion(c.country).build().displayCountry, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

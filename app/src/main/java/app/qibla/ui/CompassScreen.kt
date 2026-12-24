@@ -7,11 +7,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,9 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -37,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.qibla.Look
 import app.qibla.R
 import app.qibla.Tab
 import app.qibla.UiState
@@ -45,13 +51,14 @@ import app.qibla.core.Problem
 import app.qibla.core.Quality
 import app.qibla.core.Source
 import app.qibla.location.PlaceKind
+import app.qibla.map.MapAreas
 import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 @Composable
-fun Direction(state: UiState, onAgain: () -> Unit, modifier: Modifier) {
+fun Direction(state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onAgain: () -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val reading = state.tracked?.reading
     val haptics = LocalHapticFeedback.current
@@ -69,7 +76,24 @@ fun Direction(state: UiState, onAgain: () -> Unit, modifier: Modifier) {
             reading?.level == Level.BAD -> colors.outlineVariant
             else -> colors.onBackground
         }
-        Dial(turn, arrow, if (state.aligned) colors.primary else colors.outlineVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Look.entries.forEach { l ->
+                FilterChip(state.look == l, { onLook(l) }, { Text(stringResource(when (l) { Look.ARROW -> R.string.look_arrow; Look.MAP_2D -> R.string.look_2d; Look.MAP_3D -> R.string.look_3d })) })
+            }
+        }
+        val place = state.place
+        val f = facing(state)
+        when {
+            state.look == Look.ARROW || place == null -> Dial(turn, arrow, if (state.aligned) colors.primary else colors.outlineVariant)
+            !state.mapReady -> Text(stringResource(R.string.map_offline), Modifier.padding(24.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+            else -> {
+                QiblaMap(place, areas, f, state.look == Look.MAP_3D, Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(16.dp)))
+                Text(
+                    stringResource(if (f?.trusted == false) R.string.facing_untrusted else R.string.map_legend), Modifier.padding(top = 4.dp),
+                    color = if (f?.trusted == false) colors.error else colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+                )
+            }
+        }
 
         Column(Modifier.heightIn(min = 170.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Guidance(turn, state.aligned, reading?.level)
@@ -100,21 +124,21 @@ fun placeText(state: UiState): String {
 private fun Dial(turn: Double?, arrow: Color, ring: Color) {
     val label = stringResource(R.string.dial)
     val marker = MaterialTheme.colorScheme.onBackground
-    val gold = Color(0xFFD9A93A)
     Canvas(Modifier.widthIn(max = 320.dp).fillMaxWidth().aspectRatio(1f).padding(12.dp).semantics { contentDescription = label }) {
         val r = size.minDimension / 2
         val u = r / 100
         val inner = r - 14 * u
         drawCircle(ring, inner, style = Stroke(2 * u))
-        // Fixed notch: the way the phone points.
+        // A beam to the top of the screen: the way you are facing. The same beam is on the map.
+        val blue = Color(0xFF1D6FD1)
+        drawArc(
+            Brush.radialGradient(listOf(blue.copy(alpha = 0.45f), blue.copy(alpha = 0.10f)), center, inner),
+            -90f - 25, 50f, true, Offset(center.x - inner, center.y - inner), Size(inner * 2, inner * 2),
+        )
         drawLine(marker, Offset(center.x, center.y - inner - 5 * u), Offset(center.x, center.y - inner + 5 * u), 3 * u)
         if (turn == null) return@Canvas
         rotate(turn.toFloat()) {
-            val w = 15 * u
-            val top = Offset(center.x - w / 2, center.y - inner - w / 2)
-            drawRoundRect(Color(0xFF1B1B1B), top, Size(w, w), CornerRadius(2 * u))
-            drawRoundRect(gold, top, Size(w, w), CornerRadius(2 * u), style = Stroke(1 * u))
-            drawRect(gold, Offset(top.x, top.y + w * 0.28f), Size(w, 2 * u))
+            kaaba(Offset(center.x, center.y - inner), 15 * u)
             val a = Path().apply {
                 moveTo(center.x, center.y - 62 * u)
                 lineTo(center.x + 30 * u, center.y + 42 * u)
@@ -155,7 +179,7 @@ private fun Status(state: UiState) {
         reading.level == Level.FAIR -> R.string.reading_fair to colors.tertiary
         else -> R.string.reading_bad to colors.error
     }
-    val error = if (reading.error < 90) ", " + stringResource(R.string.error_about, ceil(reading.error).toInt()) else ""
+    val error = if (reading.error < 90) stringResource(R.string.comma) + stringResource(R.string.error_about, ceil(reading.error).toInt()) else ""
     Text(stringResource(word) + error, color = color, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
     val help = when (reading.problem) {
         Problem.NONE -> stringResource(R.string.check_clear)
@@ -181,7 +205,7 @@ private fun AlignedStatus(state: UiState, onAgain: () -> Unit) {
         reading.problem == Problem.NOT_FLAT -> stringResource(R.string.p_not_flat)
         reading.problem == Problem.NEAR_KAABA -> stringResource(R.string.p_near)
         expired -> stringResource(R.string.set_expired)
-        else -> stringResource(if (state.tab == Tab.MAP) R.string.set_by_map else R.string.set_by_sky) + ", " +
+        else -> stringResource(if (state.tab == Tab.MAP) R.string.set_by_map else R.string.set_by_sky) + stringResource(R.string.comma) +
             stringResource(R.string.error_about, ceil(reading.error).toInt())
     }
     Text(title, color = if (reading.level == Level.GOOD) colors.primary else colors.tertiary, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)

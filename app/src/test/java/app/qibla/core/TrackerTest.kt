@@ -75,6 +75,21 @@ class AlignmentTest {
         assertEquals(222.5, l.length, 1.0); assertEquals(street[2], l.to)
     }
 
+    @Test fun outerWallPointsOutOfTheBuilding() {
+        fun b(tap: LatLon, p: List<List<LatLon>>) = MapLines.outerWall(tap, listOf(p), 5.0)?.bearing
+        val ring = listOf(LatLon(52.0, 13.0), LatLon(52.0003, 13.0), LatLon(52.0003, 13.0006), LatLon(52.0, 13.0006), LatLon(52.0, 13.0))
+        for (r in listOf(ring, ring.reversed())) { // either drawing order
+            assertEquals(0.0, turn(0.0, b(LatLon(52.0003, 13.0003), listOf(r))!!), 0.1)
+            assertEquals(90.0, b(LatLon(52.00015, 13.0006), listOf(r))!!, 0.1)
+            assertEquals(180.0, b(LatLon(52.0, 13.0003), listOf(r))!!, 0.1)
+            assertEquals(270.0, b(LatLon(52.00015, 13.0), listOf(r))!!, 0.1)
+        }
+        // A courtyard wall points into the courtyard.
+        val hole = listOf(LatLon(52.0001, 13.0002), LatLon(52.0002, 13.0002), LatLon(52.0002, 13.0004), LatLon(52.0001, 13.0004), LatLon(52.0001, 13.0002))
+        assertEquals(180.0, b(LatLon(52.0002, 13.0003), listOf(ring, hole))!!, 0.1)
+        assertEquals(null, b(LatLon(52.01, 13.0), listOf(ring)))
+    }
+
     @Test fun landmarksNeedDistance() {
         val here = LatLon(52.0, 13.0)
         assertEquals(null, MapLines.landmark(here, LatLon(52.0002, 13.0), 10.0))

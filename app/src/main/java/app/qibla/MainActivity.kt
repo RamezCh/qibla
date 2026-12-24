@@ -1,7 +1,9 @@
 package app.qibla
 
 import android.Manifest
+import android.content.Context
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -23,9 +25,13 @@ import app.qibla.ui.WelcomeScreen
 class MainActivity : ComponentActivity() {
     private val model: QiblaViewModel by viewModels()
 
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(Language.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // The gyroscope only carries a direction while the app stays open.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
             QiblaTheme {
                 val state by model.state.collectAsStateWithLifecycle()
@@ -41,13 +47,13 @@ class MainActivity : ComponentActivity() {
                 }
                 BackHandler(choosing || guide) { choosing = false; guide = false }
                 when {
-                    choosing -> LocationScreen(model.places, onLocate = locate, onBack = { choosing = false }) {
+                    choosing -> LocationScreen(model.places, onLocate = locate, onBack = { choosing = false }, onLanguage = { Language.toggle(this) }) {
                         model.choose(it); choosing = false
                     }
-                    state.place == null -> WelcomeScreen(state.locationAllowed, onLocate = locate, onCity = { choosing = true })
+                    state.place == null -> WelcomeScreen(state.locationAllowed, onLocate = locate, onCity = { choosing = true }, onLanguage = { Language.toggle(this) })
                     guide -> GuideScreen { guide = false }
                     else -> HomeScreen(
-                        state, model.areas, onChangePlace = { choosing = true }, onTab = model::select, onGuide = { guide = true },
+                        state, model.areas, onChangePlace = { choosing = true }, onTab = model::select, onLook = model::show, onGuide = { guide = true },
                         onAreasChanged = model::refresh, onSky = { model.lineUp(it.heading, it.error) },
                         onMap = { model.lineUp(it.bearing, it.error) }, onAgain = model::again,
                     )

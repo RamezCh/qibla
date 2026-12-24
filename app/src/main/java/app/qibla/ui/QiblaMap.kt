@@ -1,0 +1,224 @@
+package app.qibla.ui
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.qibla.core.Geo
+import app.qibla.core.LatLon
+import app.qibla.core.MapLine
+import app.qibla.location.Place
+import app.qibla.location.PlaceKind
+import app.qibla.map.MapAreas
+import kotlin.math.roundToInt
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression.get
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.FillExtrusionLayer
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory.circleColor
+import org.maplibre.android.style.layers.PropertyFactory.circleRadius
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.layers.PropertyFactory.fillExtrusionBase
+import org.maplibre.android.style.layers.PropertyFactory.fillExtrusionColor
+import org.maplibre.android.style.layers.PropertyFactory.fillExtrusionHeight
+import org.maplibre.android.style.layers.PropertyFactory.fillExtrusionOpacity
+import org.maplibre.android.style.layers.PropertyFactory.fillColor
+import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
+import org.maplibre.android.style.layers.PropertyFactory.fillOutlineColor
+import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
+import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
+import org.maplibre.android.style.layers.PropertyFactory.iconImage
+import org.maplibre.android.style.layers.PropertyFactory.iconPitchAlignment
+import org.maplibre.android.style.layers.PropertyFactory.iconRotate
+import org.maplibre.android.style.layers.PropertyFactory.iconRotationAlignment
+import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineWidth
+import org.maplibre.android.style.layers.PropertyFactory.visibility
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.Point
+
+/** The way the phone points. [trusted] is false while the compass can't be relied on. */
+data class Facing(val heading: Double, val trusted: Boolean)
+
+/**
+ * The map with you, the line to the qibla and the way you face. In 3D it is tilted and turns with you, but only while
+ * the heading can be trusted.
+ */
+@Composable
+fun QiblaMap(
+    place: Place, areas: MapAreas, facing: Facing?, threeD: Boolean, modifier: Modifier,
+    line: MapLine? = null, onTap: ((MapLibreMap, LatLng) -> Unit)? = null,
+) = key(rememberAnchor(place)) { MapHere(place, areas, facing, threeD, modifier, line, onTap) }
+
+/** Changes only when you are somewhere else, so the map and anything picked on it never belong to the previous place. */
+@Composable
+fun rememberAnchor(place: Place): Place {
+    val last = remember { arrayOf(place) }
+    val a = last[0]
+    if ((a.kind == PlaceKind.CITY) != (place.kind == PlaceKind.CITY) || Geo.inverse(a.at, place.at).distance > 1000) last[0] = place
+    return last[0]
+}
+
+@Composable
+private fun MapHere(
+    place: Place, areas: MapAreas, facing: Facing?, threeD: Boolean, modifier: Modifier,
+    line: MapLine?, onTap: ((MapLibreMap, LatLng) -> Unit)?,
+) {
+    val density = LocalDensity.current.density
+    val view = rememberMapView()
+    var map by remember { mutableStateOf<MapLibreMap?>(null) }
+    var style by remember { mutableStateOf<Style?>(null) }
+    val here by rememberUpdatedState(place)
+    val tap by rememberUpdatedState(onTap)
+
+    LaunchedEffect(view) {
+        view.getMapAsync { m ->
+            m.cameraPosition = CameraPosition.Builder().target(LatLng(here.at.lat, here.at.lon)).zoom(if (here.kind == PlaceKind.CITY) 13.0 else 17.0).build()
+            m.uiSettings.isRotateGesturesEnabled = false
+            m.uiSettings.isTiltGesturesEnabled = false
+            m.uiSettings.isCompassEnabled = false
+            m.addOnMapClickListener { p -> tap?.invoke(m, p); tap != null }
+            m.setStyle(areas.style(here.at)) { s -> addLayers(s, density); style = s }
+            map = m
+        }
+    }
+    LaunchedEffect(style, place.at) {
+        val s = style ?: return@LaunchedEffect
+        s.getSourceAs<GeoJsonSource>(YOU)?.setGeoJson(feature(place.at))
+        s.getSourceAs<GeoJsonSource>(QIBLA)?.setGeoJson(LineString.fromLngLats(Geo.path(place.at, Geo.KAABA, 100).map(::pt)))
+    }
+    // A better fix moves the map too, but small changes don't disturb someone who is looking around on it.
+    var centre by remember { mutableStateOf(place.at) }
+    LaunchedEffect(map, place.at) {
+        val m = map ?: return@LaunchedEffect
+        if (Geo.inverse(centre, place.at).distance < 30) return@LaunchedEffect
+        centre = place.at
+        m.moveCamera(CameraUpdateFactory.newLatLng(LatLng(place.at.lat, place.at.lon)))
+    }
+    LaunchedEffect(style, line) {
+        val s = style ?: return@LaunchedEffect
+        val none = FeatureCollection.fromFeatures(emptyList())
+        val wall = line?.wall ?: line?.let { it.from to it.to }
+        s.getSourceAs<GeoJsonSource>(PICK)?.let { if (wall == null) it.setGeoJson(none) else it.setGeoJson(LineString.fromLngLats(listOf(pt(wall.first), pt(wall.second)))) }
+        s.getSourceAs<GeoJsonSource>(AIM)?.let { if (line == null) it.setGeoJson(none) else it.setGeoJson(feature(line.to)) }
+    }
+    val degrees = facing?.heading?.roundToInt()
+    LaunchedEffect(style, degrees, facing?.trusted) {
+        val l = style?.getLayerAs<SymbolLayer>(FACING) ?: return@LaunchedEffect
+        if (degrees == null) l.setProperties(visibility(Property.NONE))
+        else l.setProperties(visibility(Property.VISIBLE), iconImage(if (facing.trusted) BEAM else BEAM_GREY), iconRotate(degrees.toFloat()))
+    }
+    LaunchedEffect(map, style, threeD) {
+        style?.getLayerAs<FillExtrusionLayer>(BUILDINGS)?.setProperties(visibility(if (threeD) Property.VISIBLE else Property.NONE))
+        val m = map ?: return@LaunchedEffect
+        val c = CameraPosition.Builder(m.cameraPosition).tilt(if (threeD) 55.0 else 0.0)
+        m.moveCamera(CameraUpdateFactory.newCameraPosition(if (threeD) c.build() else c.bearing(0.0).build()))
+    }
+    val follow = degrees.takeIf { threeD && facing?.trusted == true }
+    LaunchedEffect(map, follow) {
+        if (follow != null) map?.let { it.moveCamera(CameraUpdateFactory.bearingTo(follow.toDouble())) }
+    }
+    AndroidView({ view }, modifier)
+}
+
+private fun addLayers(s: Style, density: Float) {
+    // The light style draws buildings very faintly, but people have to find and tap their own.
+    s.layers.filterIsInstance<FillLayer>().filter { it.sourceLayer == "building" }.forEach { it.setProperties(fillColor("#D3D1C8"), fillOutlineColor("#8E8C82"), fillOpacity(1f)) }
+    listOf(QIBLA, PICK, YOU, AIM).forEach { s.addSource(GeoJsonSource(it)) }
+    if (s.getSource(TILES) != null) s.addLayer(
+        FillExtrusionLayer(BUILDINGS, TILES).withSourceLayer("building").withProperties(
+            fillExtrusionColor("#DAD9D2"), fillExtrusionHeight(get("render_height")), fillExtrusionBase(get("render_min_height")),
+            fillExtrusionOpacity(0.75f), visibility(Property.NONE),
+        ),
+    )
+    s.addImage(BEAM, beam(density, 0xFF1D6FD1.toInt()))
+    s.addImage(BEAM_GREY, beam(density, 0xFF8A8F8C.toInt()))
+    s.addLayer(LineLayer(QIBLA, QIBLA).withProperties(lineColor("#0B6B50"), lineWidth(4f)))
+    s.addLayer(LineLayer(PICK, PICK).withProperties(lineColor("#E07B00"), lineWidth(6f)))
+    s.addLayer(SymbolLayer(FACING, YOU).withProperties(
+        iconImage(BEAM), iconAllowOverlap(true), iconIgnorePlacement(true), visibility(Property.NONE),
+        iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP), iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
+    ))
+    s.addLayer(CircleLayer(YOU, YOU).withProperties(circleColor("#1D6FD1"), circleRadius(7f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(3f)))
+    s.addLayer(CircleLayer(AIM, AIM).withProperties(circleColor("#E07B00"), circleRadius(8f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(2f)))
+}
+
+/** A beam pointing up from the middle, like a torch. */
+private fun beam(density: Float, color: Int): Bitmap {
+    val n = (150 * density).toInt(); val c = n / 2f
+    val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+    b.density = (density * 160).toInt()
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    p.shader = RadialGradient(c, c, c, intArrayOf(color and 0xFFFFFF or (0xB0 shl 24), color and 0xFFFFFF or (0x18 shl 24)), null, Shader.TileMode.CLAMP)
+    Canvas(b).drawArc(0f, 0f, n.toFloat(), n.toFloat(), -90f - 25, 50f, true, p)
+    return b
+}
+
+@Composable
+private fun rememberMapView(): MapView {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    val view = remember { MapView(context).apply { onCreate(null) } }
+    DisposableEffect(owner) {
+        val o = LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_START -> view.onStart()
+                Lifecycle.Event.ON_RESUME -> view.onResume()
+                Lifecycle.Event.ON_PAUSE -> view.onPause()
+                Lifecycle.Event.ON_STOP -> view.onStop()
+                else -> Unit
+            }
+        }
+        owner.lifecycle.addObserver(o)
+        onDispose {
+            owner.lifecycle.removeObserver(o)
+            if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) view.onPause()
+            if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) view.onStop()
+            view.onDestroy()
+        }
+    }
+    return view
+}
+
+private const val TILES = "openmaptiles"
+private const val QIBLA = "app-qibla"
+private const val PICK = "app-pick"
+private const val YOU = "app-you"
+private const val AIM = "app-aim"
+private const val FACING = "app-facing"
+private const val BUILDINGS = "app-buildings"
+private const val BEAM = "app-beam"
+private const val BEAM_GREY = "app-beam-grey"
+
+private fun pt(p: LatLon): Point = Point.fromLngLat(p.lon, p.lat)
+private fun feature(p: LatLon): Feature = Feature.fromGeometry(pt(p))
