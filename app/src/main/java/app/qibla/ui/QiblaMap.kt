@@ -5,6 +5,18 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +39,11 @@ import app.qibla.core.MapLine
 import app.qibla.location.Place
 import app.qibla.location.PlaceKind
 import app.qibla.map.MapAreas
+import app.qibla.R
+import app.qibla.core.DEG
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -66,6 +82,7 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
+import org.maplibre.geojson.Polygon
 
 /** The way the phone points. [trusted] is false while the compass can't be relied on. */
 data class Facing(val heading: Double, val trusted: Boolean)
@@ -94,10 +111,12 @@ private fun MapHere(
     place: Place, areas: MapAreas, facing: Facing?, threeD: Boolean, modifier: Modifier,
     line: MapLine?, onTap: ((MapLibreMap, LatLng) -> Unit)?,
 ) {
+    val back = stringResource(R.string.map_recentre)
     val density = LocalDensity.current.density
     val view = rememberMapView()
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
+    var follows by remember { mutableStateOf(true) }
     val here by rememberUpdatedState(place)
     val tap by rememberUpdatedState(onTap)
 
@@ -108,20 +127,24 @@ private fun MapHere(
             m.uiSettings.isTiltGesturesEnabled = false
             m.uiSettings.isCompassEnabled = false
             m.addOnMapClickListener { p -> tap?.invoke(m, p); tap != null }
+            m.addOnCameraMoveStartedListener { why -> if (why == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) follows = false }
             m.setStyle(areas.style(here.at)) { s -> addLayers(s, density); style = s }
             map = m
         }
     }
-    LaunchedEffect(style, place.at) {
+    LaunchedEffect(style, place.at, place.errorMetres) {
         val s = style ?: return@LaunchedEffect
         s.getSourceAs<GeoJsonSource>(YOU)?.setGeoJson(feature(place.at))
+        s.getSourceAs<GeoJsonSource>(AREA)?.setGeoJson(circle(place.at, if (place.kind == PlaceKind.CITY) 0.0 else place.errorMetres))
         s.getSourceAs<GeoJsonSource>(QIBLA)?.setGeoJson(LineString.fromLngLats(Geo.path(place.at, Geo.KAABA, 100).map(::pt)))
     }
-    // A better fix moves the map too, but small changes don't disturb someone who is looking around on it.
+    // A better fix moves the map too, unless someone is looking around on it.
     var centre by remember { mutableStateOf(place.at) }
-    LaunchedEffect(map, place.at) {
+    // Going back from a spot set by hand to the phone's location brings the map along.
+    LaunchedEffect(place.kind == PlaceKind.PINNED) { if (place.kind != PlaceKind.PINNED) follows = true }
+    LaunchedEffect(map, place.at, follows) {
         val m = map ?: return@LaunchedEffect
-        if (Geo.inverse(centre, place.at).distance < 30) return@LaunchedEffect
+        if (!follows || Geo.inverse(centre, place.at).distance < 30) return@LaunchedEffect
         centre = place.at
         m.moveCamera(CameraUpdateFactory.newLatLng(LatLng(place.at.lat, place.at.lon)))
     }
@@ -148,19 +171,27 @@ private fun MapHere(
     LaunchedEffect(map, follow) {
         if (follow != null) map?.let { it.moveCamera(CameraUpdateFactory.bearingTo(follow.toDouble())) }
     }
-    AndroidView({ view }, modifier)
+    Box(modifier) {
+        AndroidView({ view }, Modifier.fillMaxSize())
+        if (!follows) SmallFloatingActionButton(
+            { follows = true; centre = place.at; map?.animateCamera(CameraUpdateFactory.newLatLng(LatLng(place.at.lat, place.at.lon))) },
+            Modifier.align(Alignment.TopEnd).padding(8.dp).semantics { contentDescription = back },
+            containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.primary,
+        ) { Text("◎", fontSize = 28.sp) }
+    }
 }
 
 private fun addLayers(s: Style, density: Float) {
     // The light style draws buildings very faintly, but people have to find and tap their own.
     s.layers.filterIsInstance<FillLayer>().filter { it.sourceLayer == "building" }.forEach { it.setProperties(fillColor("#D3D1C8"), fillOutlineColor("#8E8C82"), fillOpacity(1f)) }
-    listOf(QIBLA, PICK, YOU, AIM).forEach { s.addSource(GeoJsonSource(it)) }
+    listOf(AREA, QIBLA, PICK, YOU, AIM).forEach { s.addSource(GeoJsonSource(it)) }
     if (s.getSource(TILES) != null) s.addLayer(
         FillExtrusionLayer(BUILDINGS, TILES).withSourceLayer("building").withProperties(
             fillExtrusionColor("#DAD9D2"), fillExtrusionHeight(get("render_height")), fillExtrusionBase(get("render_min_height")),
             fillExtrusionOpacity(0.75f), visibility(Property.NONE),
         ),
     )
+    s.addLayer(FillLayer(AREA, AREA).withProperties(fillColor("#1D6FD1"), fillOpacity(0.10f), fillOutlineColor("#1D6FD1")))
     s.addImage(BEAM, beam(density, 0xFF1D6FD1.toInt()))
     s.addImage(BEAM_GREY, beam(density, 0xFF8A8F8C.toInt()))
     s.addLayer(LineLayer(QIBLA, QIBLA).withProperties(lineColor("#0B6B50"), lineWidth(4f)))
@@ -212,6 +243,7 @@ private fun rememberMapView(): MapView {
 
 private const val TILES = "openmaptiles"
 private const val QIBLA = "app-qibla"
+private const val AREA = "app-area"
 private const val PICK = "app-pick"
 private const val YOU = "app-you"
 private const val AIM = "app-aim"
@@ -219,6 +251,12 @@ private const val FACING = "app-facing"
 private const val BUILDINGS = "app-buildings"
 private const val BEAM = "app-beam"
 private const val BEAM_GREY = "app-beam-grey"
+
+/** The area you are probably in. */
+private fun circle(c: LatLon, metres: Double): Polygon {
+    val dLat = metres / 111_320; val dLon = dLat / cos(c.lat.coerceIn(-85.0, 85.0) * DEG)
+    return Polygon.fromLngLats(listOf((0..48).map { val a = it * 7.5 * DEG; Point.fromLngLat(c.lon + dLon * sin(a), c.lat + dLat * cos(a)) }))
+}
 
 private fun pt(p: LatLon): Point = Point.fromLngLat(p.lon, p.lat)
 private fun feature(p: LatLon): Feature = Feature.fromGeometry(pt(p))

@@ -28,6 +28,7 @@ import app.qibla.Look
 import app.qibla.R
 import app.qibla.Tab
 import app.qibla.UiState
+import app.qibla.core.LatLon
 import app.qibla.core.MapLine
 import app.qibla.core.Method
 import app.qibla.core.SkyTarget
@@ -38,7 +39,7 @@ import app.qibla.map.MapAreas
 @Composable
 fun HomeScreen(
     state: UiState, areas: MapAreas, onChangePlace: () -> Unit, onTab: (Tab) -> Unit, onLook: (Look) -> Unit, onGuide: () -> Unit,
-    onAreasChanged: () -> Unit, onSky: (SkyTarget) -> Unit, onMap: (MapLine) -> Unit, onAgain: () -> Unit,
+    onAreasChanged: () -> Unit, onSky: (SkyTarget) -> Unit, onMap: (MapLine) -> Unit, onAgain: () -> Unit, onSpot: (LatLon) -> Unit, onLocate: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 8.dp)) {
@@ -50,7 +51,7 @@ fun HomeScreen(
         when {
             state.tab == Tab.COMPASS || state.alignedBy == state.tab -> Direction(state, areas, onLook, onAgain, body)
             state.tab == Tab.SKY -> SkyAligner(state, onSky, body)
-            else -> MapAligner(state, areas, onAreasChanged, onMap, body)
+            else -> MapAligner(state, areas, onAreasChanged, onMap, onSpot, onLocate, body)
         }
         val tip = state.advice?.let { a ->
             when (a.why) {

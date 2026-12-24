@@ -9,11 +9,16 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.SystemClock
+import android.location.LocationRequest
+import android.os.Build
+import app.qibla.core.Fix
 import app.qibla.core.LatLon
+import app.qibla.core.SteadyPlace
 import java.text.Normalizer
 import java.util.Locale
 
-enum class PlaceKind { FIX, SAVED, CITY }
+/** PINNED was set by hand on the map. */
+enum class PlaceKind { FIX, SAVED, CITY, PINNED }
 
 data class Place(val at: LatLon, val errorMetres: Double, val kind: PlaceKind, val epochMillis: Long, val name: String? = null)
 
@@ -41,6 +46,8 @@ class Places(private val context: Context) {
     private val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     private val store = context.getSharedPreferences("place", Context.MODE_PRIVATE)
     private var listener: LocationListener? = null
+    private val steady = SteadyPlace()
+    private val heard = mutableMapOf<Int, Double>()
 
     /** Satellite time minus the phone's clock. The sun and moon positions depend on the time. */
     var clockOffsetMillis = 0L
@@ -74,18 +81,20 @@ class Places(private val context: Context) {
     fun start(onPlace: (Place) -> Unit) {
         stop()
         if (!allowed()) return
-        var best: Location? = null
         fun offer(l: Location) {
             if (l.provider == LocationManager.GPS_PROVIDER && l.time > 0) {
                 val age = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000
                 if (age in 0..600_000) clockOffsetMillis = l.time + age - System.currentTimeMillis()
             }
-            val b = best
-            val worse = b != null && l.accuracy > b.accuracy && l.time - b.time < 60_000
-            if (worse || !l.hasAccuracy()) return
-            best = l
+            if (!l.hasAccuracy()) return
+            // One source at a time: the phone's own combination first, then satellites, then Wi-Fi and cell towers.
+            val seconds = l.elapsedRealtimeNanos / 1e9
+            val rank = when (l.provider) { "fused" -> 0; LocationManager.GPS_PROVIDER -> 1; else -> 2 }
+            heard[rank] = seconds
+            if (heard.any { (r, s) -> r < rank && seconds - s < 30 }) return
+            val f = steady.offer(Fix(LatLon(l.latitude, l.longitude), l.accuracy.toDouble(), seconds))
             val kind = if (System.currentTimeMillis() - l.time < 10 * 60_000) PlaceKind.FIX else PlaceKind.SAVED
-            onPlace(Place(LatLon(l.latitude, l.longitude), l.accuracy.toDouble(), kind, l.time).also(::save))
+            onPlace(Place(f.at, f.error, kind, l.time).also(::save))
         }
         val providers = manager.allProviders.filter { it != LocationManager.PASSIVE_PROVIDER }
         providers.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }?.let(::offer)
@@ -97,7 +106,13 @@ class Places(private val context: Context) {
         }
         listener = l
         // GPS needs the precise permission; without it the call throws and the other providers still work.
-        providers.forEach { runCatching { manager.requestLocationUpdates(it, 2000L, 0f, l, context.mainLooper) } }
+        providers.forEach {
+            runCatching {
+                if (Build.VERSION.SDK_INT >= 31) manager.requestLocationUpdates(
+                    it, LocationRequest.Builder(2000L).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).build(), context.mainExecutor, l,
+                ) else manager.requestLocationUpdates(it, 2000L, 0f, l, context.mainLooper)
+            }
+        }
     }
 
     fun stop() { listener?.let(manager::removeUpdates); listener = null }

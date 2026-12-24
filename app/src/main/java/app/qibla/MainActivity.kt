@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
                     else -> HomeScreen(
                         state, model.areas, onChangePlace = { choosing = true }, onTab = model::select, onLook = model::show, onGuide = { guide = true },
                         onAreasChanged = model::refresh, onSky = { model.lineUp(it.heading, it.error) },
-                        onMap = { model.lineUp(it.bearing, it.error) }, onAgain = model::again,
+                        onMap = { model.lineUp(it.bearing, it.error) }, onAgain = model::again, onSpot = model::pin, onLocate = model::useMyLocation,
                     )
                 }
             }

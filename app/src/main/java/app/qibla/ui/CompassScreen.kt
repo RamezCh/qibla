@@ -116,6 +116,7 @@ fun placeText(state: UiState): String {
     return when (p.kind) {
         PlaceKind.CITY -> p.name.orEmpty()
         PlaceKind.FIX -> if (p.errorMetres > 0) stringResource(R.string.place_fix_error, ceil(p.errorMetres).toInt()) else stringResource(R.string.place_fix)
+        PlaceKind.PINNED -> stringResource(R.string.place_pinned)
         PlaceKind.SAVED -> stringResource(R.string.place_saved, DateUtils.getRelativeTimeSpanString(p.epochMillis).toString())
     }
 }

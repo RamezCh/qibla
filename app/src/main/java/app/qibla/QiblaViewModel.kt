@@ -7,6 +7,7 @@ import app.qibla.core.Advice
 import app.qibla.core.Bearing
 import app.qibla.core.Conditions
 import app.qibla.core.Geo
+import app.qibla.core.LatLon
 import app.qibla.core.Level
 import app.qibla.core.Magnetic
 import app.qibla.core.MagneticField
@@ -79,7 +80,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resume() {
         _state.update { it.copy(locationAllowed = places.allowed()) }
-        if (_state.value.place?.kind != PlaceKind.CITY) places.start(::setPlace)
+        if (_state.value.place?.kind != PlaceKind.CITY) places.start(::located)
         sensors.start()
         ticker = viewModelScope.launch { while (isActive) { refresh(); delay(1000) } }
     }
@@ -92,7 +93,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         val sun = Sky.sun(place.at, now); val moon = Sky.moon(place.at, now)
         val ready = areas.ready(place.at)
         val advice = Recommend.advise(Conditions(
-            s.tracked?.compass?.level ?: Level.BAD, sun.altitude, moon.altitude, Sky.moonIllumination(now), ready, place.kind == PlaceKind.FIX,
+            s.tracked?.compass?.level ?: Level.BAD, sun.altitude, moon.altitude, Sky.moonIllumination(now), ready, place.kind == PlaceKind.PINNED || place.kind == PlaceKind.FIX && place.errorMetres < 100,
         ))
         _state.update { it.copy(sky = SkyTargets.now(place.at, now), advice = advice, mapReady = ready) }
     }
@@ -124,8 +125,23 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
 
     fun useMyLocation() {
         places.forgetCity()
-        _state.update { it.copy(locationAllowed = places.allowed(), place = it.place?.takeIf { p -> p.kind != PlaceKind.CITY }) }
-        places.start(::setPlace)
+        _state.update { it.copy(locationAllowed = places.allowed(), place = it.place?.takeIf { p -> p.kind != PlaceKind.CITY }?.let { p -> if (p.kind == PlaceKind.PINNED) p.copy(kind = PlaceKind.SAVED) else p }) }
+        places.start(::located)
+    }
+
+    /** The person marked their own spot on the map. */
+    fun pin(at: LatLon) {
+        places.forgetCity()
+        setPlace(Place(at, PIN_ERROR, PlaceKind.PINNED, System.currentTimeMillis()))
+        places.start(::located)
+        refresh()
+    }
+
+    private fun located(p: Place) {
+        val now = _state.value.place
+        // A spot set by hand wins over the phone's location, until the person has clearly gone somewhere else.
+        if (now?.kind == PlaceKind.PINNED && Geo.inverse(now.at, p.at).distance < LEFT_PIN + p.errorMetres) return
+        setPlace(p)
     }
 
     private fun setPlace(p: Place) {
@@ -156,7 +172,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         _state.value = s.copy(tilt = t.tilt, tracked = tracked, turn = turn, aligned = turn != null && Quality.aligned(tracked.reading, turn))
     }
 
-    private companion object { const val SAME_PLACE = 10_000.0 }
+    private companion object { const val SAME_PLACE = 10_000.0; const val PIN_ERROR = 15.0; const val LEFT_PIN = 2_000.0 }
 
     override fun onCleared() { sensors.stop(); places.stop() }
 }

@@ -67,19 +67,20 @@ fun facing(state: UiState): Facing? {
 }
 
 @Composable
-fun MapAligner(state: UiState, areas: MapAreas, onAreasChanged: () -> Unit, onLinedUp: (MapLine) -> Unit, modifier: Modifier = Modifier) {
+fun MapAligner(state: UiState, areas: MapAreas, onAreasChanged: () -> Unit, onLinedUp: (MapLine) -> Unit, onSpot: (LatLon) -> Unit, onLocate: () -> Unit, modifier: Modifier = Modifier) {
     val place = state.place ?: return
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current.density
     var pick by rememberSaveable { mutableStateOf(Pick.STREET) }
     var line by remember(rememberAnchor(place)) { mutableStateOf<MapLine?>(null) }
+    var placing by remember { mutableStateOf(false) }
     var missed by remember { mutableStateOf(false) }
     val saving by areas.saving.collectAsStateWithLifecycle()
 
     Column(modifier) {
-        Text(stringResource(pick.title), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(if (placing) R.string.spot_tap else pick.title), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
         Row(Modifier.align(Alignment.CenterHorizontally).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pick.entries.forEach { p -> FilterChip(pick == p, { pick = p; line = null; missed = false }, { Text(stringResource(p.chip)) }) }
+            Pick.entries.forEach { p -> FilterChip(pick == p, { pick = p; line = null; missed = false; placing = false }, { Text(stringResource(p.chip)) }) }
         }
         if (!state.mapReady) {
             Text(stringResource(R.string.map_offline), Modifier.weight(1f).padding(24.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -87,6 +88,7 @@ fun MapAligner(state: UiState, areas: MapAreas, onAreasChanged: () -> Unit, onLi
         }
         val f = facing(state)
         QiblaMap(place, areas, f, threeD = false, Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp)), line) { m, p ->
+            if (placing) { onSpot(LatLon(p.latitude, p.longitude)); placing = false; line = null; missed = false; return@QiblaMap }
             line = find(pick, m, p, place.at, place.errorMetres, 28 * density)
             missed = line == null
         }
@@ -94,13 +96,20 @@ fun MapAligner(state: UiState, areas: MapAreas, onAreasChanged: () -> Unit, onLi
             val l = line
             if (l == null) {
                 val text = when {
+                    placing -> R.string.spot_hint
                     missed -> pick.missed
                     pick == Pick.LANDMARK && place.kind == PlaceKind.CITY -> R.string.map_needs_fix
                     else -> pick.hint
                 }
                 Text(stringResource(text), Modifier.padding(top = 8.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 if (f != null && !f.trusted && !missed) Text(stringResource(R.string.facing_untrusted), color = colors.error, style = MaterialTheme.typography.bodyMedium)
-                SaveRow(areas, saving, place.at, onAreasChanged)
+                if (!placing && place.kind == PlaceKind.FIX && place.errorMetres > 50)
+                    Text(stringResource(R.string.spot_doubt, place.errorMetres.roundToInt()), color = colors.error, style = MaterialTheme.typography.bodyMedium)
+                Row {
+                    TextButton({ placing = !placing }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(if (placing) R.string.spot_cancel else R.string.spot_set)) }
+                    if (place.kind == PlaceKind.PINNED && !placing) TextButton(onLocate, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.use_location)) }
+                }
+                if (!placing) SaveRow(areas, saving, place.at, onAreasChanged)
             } else {
                 Text(stringResource(pick.then), Modifier.padding(top = 8.dp))
                 if (!state.hasGyroscope) state.qibla?.let { Text(angleFrom(turn(l.bearing, it.azimuth))) }

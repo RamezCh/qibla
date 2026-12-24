@@ -107,4 +107,11 @@
     <string name="map_missed_room">No clear wall there. Zoom in and tap right on the edge of your building.</string>
     <string name="map_point_room">Hold the phone flat inside, with its top edge touching that wall.</string>
     <string name="comma">", "</string>
+    <string name="place_pinned">Your spot on the map</string>
+    <string name="spot_set">Set my spot</string>
+    <string name="spot_cancel">Cancel</string>
+    <string name="spot_tap">Tap exactly where you are</string>
+    <string name="spot_hint">Move the map and zoom in to find your building. The app keeps this spot until you travel away.</string>
+    <string name="spot_doubt">Your phone is unsure where you are, by about %1$d m. Tap “Set my spot” to fix it.</string>
+    <string name="map_recentre">Back to my location</string>
 </resources>

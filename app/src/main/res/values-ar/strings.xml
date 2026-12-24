@@ -107,4 +107,11 @@
     <string name="map_missed_room">لا يوجد جدار واضح هنا. كبّر الخريطة واضغط على حافة المبنى تمامًا.</string>
     <string name="map_point_room">أمسك الهاتف أفقيًا في الداخل، بحيث تلامس حافته العليا ذلك الجدار.</string>
     <string name="comma">"، "</string>
+    <string name="place_pinned">موقعك المحدد على الخريطة</string>
+    <string name="spot_set">حدّد موقعي</string>
+    <string name="spot_cancel">إلغاء</string>
+    <string name="spot_tap">اضغط على مكانك بالضبط</string>
+    <string name="spot_hint">حرّك الخريطة وكبّرها للعثور على مبناك. يحتفظ التطبيق بهذا الموقع حتى تبتعد عنه.</string>
+    <string name="spot_doubt">هاتفك غير متأكد من موقعك، بفارق نحو %1$d م. اضغط «حدّد موقعي» لتصحيحه.</string>
+    <string name="map_recentre">العودة إلى موقعي</string>
 </resources>
