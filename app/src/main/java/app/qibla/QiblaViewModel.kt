@@ -110,8 +110,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         tracker.reset() // the phone may have moved while the gyroscope was off
     }
 
-    fun choose(city: City) { places.stop(); tracker.reset(); setPlace(places.choose(city))
-        _state.update { it.copy(alignedBy = null, alignmentDifference = null) }
+    fun choose(city: City) { places.stop(); setPlace(places.choose(city))
         refresh()
     }
 
@@ -122,6 +121,12 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun setPlace(p: Place) {
+        val before = _state.value.place
+        if (before != null && Geo.inverse(before.at, p.at).distance > SAME_PLACE) {
+            // True north, the sun and the expected field were all worked out for the old place.
+            tracker.reset()
+            _state.update { it.copy(alignedBy = null, alignmentDifference = null, tracked = null, turn = null, aligned = false) }
+        }
         val year = Magnetic.decimalYear(System.currentTimeMillis())
         modelCurrent = Magnetic.isCurrent(year)
         field = Magnetic.field(p.at, 0.0, year)
@@ -142,6 +147,8 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         val turn = tracked.heading?.let { turn(it, qibla.azimuth) }
         _state.value = s.copy(tilt = t.tilt, tracked = tracked, turn = turn, aligned = turn != null && Quality.aligned(tracked.reading, turn))
     }
+
+    private companion object { const val SAME_PLACE = 10_000.0 }
 
     override fun onCleared() { sensors.stop(); places.stop() }
 }
