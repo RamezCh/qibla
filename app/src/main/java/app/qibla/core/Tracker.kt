@@ -6,6 +6,8 @@ import kotlin.math.exp
 data class Tick(
     val seconds: Double, val compass: Double?, val gyroYaw: Double?, val sample: CompassSample?,
     val tilt: Double = 0.0, val settled: Boolean = true,
+    /** See [Inertial.breaks]. */
+    val breaks: Int = 0,
 )
 
 enum class Source { COMPASS, HELD, ALIGNED }
@@ -21,7 +23,7 @@ data class Tracked(
  * gyroscope. If the compass is then disturbed, the gyroscope carries that offset for a limited time.
  */
 class Tracker {
-    private class Anchor(var offset: Double, var seconds: Double, val error: Double)
+    private class Anchor(var offset: Double, var seconds: Double, val error: Double, val breaks: Int)
 
     private var learned: Anchor? = null
     private var aligned: Anchor? = null
@@ -29,10 +31,10 @@ class Tracker {
     private var disputed = false
 
     /** The phone is known to point at [trueHeading] right now, from the sun, the moon or the map. Returns how far this is from an earlier alignment. */
-    fun align(trueHeading: Double, gyroYaw: Double, seconds: Double, error: Double): Double? {
-        val before = aligned?.takeIf { seconds - it.seconds <= Quality.HOLD_SECONDS }
+    fun align(trueHeading: Double, gyroYaw: Double, seconds: Double, error: Double, breaks: Int = 0): Double? {
+        val before = aligned?.takeIf { it.breaks == breaks && seconds - it.seconds <= Quality.HOLD_SECONDS }
         val difference = before?.let { turn(norm360(gyroYaw + it.offset), trueHeading) }
-        aligned = Anchor(norm360(trueHeading - gyroYaw), seconds, error)
+        aligned = Anchor(norm360(trueHeading - gyroYaw), seconds, error, breaks)
         return difference
     }
 
@@ -45,14 +47,16 @@ class Tracker {
     fun clearAlignment() { aligned = null }
 
     fun update(t: Tick, field: MagneticField, bearingError: Double, modelCurrent: Boolean, useAlignment: Boolean = true): Tracked {
+        if (learned?.breaks?.let { it != t.breaks } == true) forgetCompass()
         val c = compass(t, field, bearingError, modelCurrent)
         val a = aligned?.takeIf { useAlignment } ?: return c
         val heading = norm360((t.gyroYaw ?: return c) + a.offset)
-        val age = t.seconds - a.seconds
-        return Tracked(
-            heading, Quality.carried(a.error, age, bearingError, t.settled, t.tilt), Source.ALIGNED,
-            c.compass, t.compass?.let { turn(heading, it) }, age,
-        )
+        val age = if (a.breaks == t.breaks) t.seconds - a.seconds else Double.MAX_VALUE
+        val apart = t.compass?.let { turn(heading, it) }
+        val r = Quality.carried(a.error, age, bearingError, t.settled, t.tilt)
+        // Two trustworthy readings that contradict each other: one is wrong, so neither may show green.
+        val contradicted = r.level == Level.GOOD && c.compass.level == Level.GOOD && kotlin.math.abs(apart ?: 0.0) > CONTRADICTION
+        return Tracked(heading, if (contradicted) r.copy(level = Level.FAIR) else r, Source.ALIGNED, c.compass, apart, age)
     }
 
     private fun compass(t: Tick, field: MagneticField, bearingError: Double, modelCurrent: Boolean): Tracked {
@@ -68,7 +72,7 @@ class Tracker {
             val l = learned
             // Follow slowly, so a sudden swing of the compass shows up as a disagreement.
             val k = if (l == null) 1.0 else 1 - exp(-(t.seconds - l.seconds).coerceAtLeast(0.0) / LEARN_SECONDS)
-            learned = Anchor(norm360((l?.offset ?: offset) + k * (drift ?: 0.0)), t.seconds, reading.error)
+            learned = Anchor(norm360((l?.offset ?: offset) + k * (drift ?: 0.0)), t.seconds, reading.error, t.breaks)
         }
         val l = learned
         if (reading.problem == Problem.INTERFERENCE && l != null && t.gyroYaw != null) {
@@ -81,5 +85,5 @@ class Tracker {
         return Tracked(t.compass, reading, Source.COMPASS)
     }
 
-    private companion object { const val LEARN_SECONDS = 20.0 }
+    private companion object { const val LEARN_SECONDS = 20.0; const val CONTRADICTION = 20.0 }
 }

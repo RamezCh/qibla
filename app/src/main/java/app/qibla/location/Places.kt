@@ -9,6 +9,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.location.LocationRequest
 import android.os.Build
 import app.qibla.core.Fix
@@ -50,9 +51,16 @@ class Places(private val context: Context) {
 
     init { context.deleteSharedPreferences("place") } // versions up to 0.7 stored the last location
 
-    /** Satellite time minus the phone's clock. The sun and moon positions depend on the time. */
-    var clockOffsetMillis = 0L
-        private set
+    /** Satellite time minus time since the phone started, so a change of the phone's clock doesn't matter. */
+    private var satelliteMinusUptime: Long? = null
+
+    /** The time for the sun and moon positions: from satellites if heard, otherwise the phone's clock. */
+    fun now() = satelliteMinusUptime?.let { it + SystemClock.elapsedRealtime() } ?: System.currentTimeMillis()
+
+    /** The clock was set by hand and no satellite has confirmed it. A wrong time gives a wrong sun and moon direction. */
+    fun clockUnsure() = satelliteMinusUptime == null && Settings.Global.getInt(context.contentResolver, Settings.Global.AUTO_TIME, 1) == 0
+
+    fun switchedOn() = Build.VERSION.SDK_INT < 28 || manager.isLocationEnabled
 
     /** Largest cities first. Data: GeoNames, CC BY 4.0. */
     val cities: List<City> by lazy {
@@ -73,19 +81,20 @@ class Places(private val context: Context) {
         stop()
         if (!allowed()) return
         fun offer(l: Location) {
-            if (l.provider == LocationManager.GPS_PROVIDER && l.time > 0) {
-                val age = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000
-                if (age in 0..600_000) clockOffsetMillis = l.time + age - System.currentTimeMillis()
-            }
+            val fixedAt = l.elapsedRealtimeNanos / 1_000_000
+            val age = (SystemClock.elapsedRealtime() - fixedAt).coerceAtLeast(0)
+            if (l.provider == LocationManager.GPS_PROVIDER && l.time > 0) satelliteMinusUptime = l.time - fixedAt
             if (!l.hasAccuracy()) return
             // One source at a time: the phone's own combination first, then satellites, then Wi-Fi and cell towers.
             val seconds = l.elapsedRealtimeNanos / 1e9
             val rank = when (l.provider) { "fused" -> 0; LocationManager.GPS_PROVIDER -> 1; else -> 2 }
             heard[rank] = seconds
             if (heard.any { (r, s) -> r < rank && seconds - s < 30 }) return
-            val f = steady.offer(Fix(LatLon(l.latitude, l.longitude), l.accuracy.toDouble(), seconds))
-            val kind = if (System.currentTimeMillis() - l.time < 10 * 60_000) PlaceKind.FIX else PlaceKind.SAVED
-            onPlace(Place(f.at, f.error, kind, l.time))
+            // An old location may be far from here by now, for example after a flight.
+            val moved = (age - RECENT).coerceAtLeast(0) * METRES_PER_MILLI
+            val f = steady.offer(Fix(LatLon(l.latitude, l.longitude), l.accuracy + moved, seconds))
+            val kind = if (age < RECENT) PlaceKind.FIX else PlaceKind.SAVED
+            onPlace(Place(f.at, f.error, kind, System.currentTimeMillis() - age))
         }
         val providers = manager.allProviders.filter { it != LocationManager.PASSIVE_PROVIDER }
         providers.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }?.let(::offer)
@@ -108,5 +117,5 @@ class Places(private val context: Context) {
 
     fun stop() { listener?.let(manager::removeUpdates); listener = null }
 
-    private companion object { const val CITY_ERROR = 15_000.0 }
+    private companion object { const val CITY_ERROR = 15_000.0; const val RECENT = 10 * 60_000L; const val METRES_PER_MILLI = 50_000.0 / 3_600_000 }
 }

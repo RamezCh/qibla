@@ -40,7 +40,7 @@
     <string name="then_left">بعد ذلك استدر يسارًا \u200E%1$d°\u200E لتواجه القبلة.</string>
     <string name="set_by_sky">حُدّد بالشمس أو القمر</string>
     <string name="set_by_map">حُدّد بالخريطة</string>
-    <string name="set_expired">مضى وقت طويل. حدّد الاتجاه من جديد.</string>
+    <string name="set_expired">لم يعد التطبيق قادرًا على متابعة دورانك بدقة. حدّد الاتجاه من جديد.</string>
     <string name="check_compass_near">تعطي البوصلة الاتجاه نفسه تقريبًا، بفارق \u200E%1$d°\u200E.</string>
     <string name="check_compass_far">تختلف البوصلة عن هذا الاتجاه بمقدار \u200E%1$d°\u200E. حدّد الاتجاه من جديد للتأكد.</string>
     <string name="check_backwards">ربما كان الهاتف معكوسًا. حدّد الاتجاه من جديد.</string>
@@ -182,4 +182,6 @@
     <string name="lic_title">التراخيص</string>
     <string name="lic_data">الخريطة: \u200EOpenFreeMap © OpenMapTiles\u200E. البيانات من مساهمي \u200E© OpenStreetMap\u200E بموجب رخصة قاعدة البيانات المفتوحة (openstreetmap.org/copyright).\n\nالمدن: GeoNames (geonames.org)، برخصة CC BY 4.0، وقد اختُصرت لهذا التطبيق.\n\nالشمال المغناطيسي: النموذج المغناطيسي العالمي 2025 من NOAA وهيئة المسح الجيولوجي البريطانية، ملكية عامة.</string>
     <string name="lic_libraries">يستخدم التطبيق هذه البرمجيات المفتوحة المصدر. اضغط على الاسم لقراءة الترخيص.</string>
+    <string name="location_off">خدمة الموقع مغلقة في هذا الهاتف. شغّلها أو اختر مدينة.</string>
+    <string name="clock_unsure">تأكد من صحة التاريخ والوقت في هاتفك، فهذه الطريقة تعتمد عليهما.</string>
 </resources>

@@ -38,6 +38,10 @@ class Inertial {
     var settled = false
         private set
 
+    /** Goes up when gyroscope readings went missing: a turn in between was not seen, so earlier yaw values no longer fit. */
+    var breaks = 0
+        private set
+
     /** Clockwise yaw of the phone's top edge from an arbitrary start, or null before the sensors have reported. */
     val yaw: Double? get() = if (gyroTime.isNaN()) null else up?.let { headingFrom(ref, it) }
 
@@ -70,7 +74,8 @@ class Inertial {
         learnBias(seconds, w)
         val dt = seconds - gyroTime
         gyroTime = seconds
-        if (!(dt > 0 && dt < 0.5)) return
+        if (dt > MAX_GAP) breaks++
+        if (!(dt > 0 && dt <= MAX_GAP)) return
         val r = DoubleArray(3) { -(w[it] - b[it]) * dt } // the world turns opposite to the phone
         up = up?.let { rotate(it, r) }
         ref = rotate(ref, r)
@@ -145,6 +150,7 @@ class Inertial {
         doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
     private companion object {
+        const val MAX_GAP = 0.25
         const val STILL_SECONDS = 2.0
         const val STILL_SPREAD = 0.02 // rad/s; a hand-held phone shakes more than this
         const val MAX_BIAS = 0.05

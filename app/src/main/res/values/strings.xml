@@ -40,7 +40,7 @@
     <string name="then_left">After that, turn left %1$d° to face the qibla.</string>
     <string name="set_by_sky">Set with the sun or moon</string>
     <string name="set_by_map">Set with the map</string>
-    <string name="set_expired">Too much time has passed. Set the direction again.</string>
+    <string name="set_expired">The app can no longer follow your turns reliably. Set the direction again.</string>
     <string name="check_compass_near">The compass gives nearly the same direction, %1$d° apart.</string>
     <string name="check_compass_far">The compass points %1$d° away from this. Set the direction again to be sure.</string>
     <string name="check_backwards">The phone may have been the wrong way round. Set the direction again.</string>
@@ -182,4 +182,6 @@
     <string name="lic_title">Licences</string>
     <string name="lic_data">Map: OpenFreeMap © OpenMapTiles. Data from © OpenStreetMap contributors, under the Open Database Licence (openstreetmap.org/copyright).\n\nCities: GeoNames (geonames.org), CC BY 4.0. Shortened for this app.\n\nMagnetic north: World Magnetic Model 2025, by NOAA and the British Geological Survey, public domain.</string>
     <string name="lic_libraries">The app uses this open-source software. Tap a name to read its licence.</string>
+    <string name="location_off">Location is switched off on this phone. Turn it on, or choose a city.</string>
+    <string name="clock_unsure">Check that your phone\'s date and time are right. This way depends on them.</string>
 </resources>

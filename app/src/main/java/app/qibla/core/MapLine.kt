@@ -52,16 +52,15 @@ object MapLines {
      * inside, so it points straight out of the building. Each polygon is its outline followed by any courtyards.
      */
     fun outerWall(tap: LatLon, polygons: List<List<List<LatLon>>>, reachMetres: Double): MapLine? =
-        polygons.mapNotNull { p -> nearest(tap, p, reachMetres)?.let { p to it } }
-            .minByOrNull { (_, l) -> distance(tap, l.from, l.to) }
-            ?.let { (p, l) ->
-                val mid = LatLon((l.from.lat + l.to.lat) / 2, l.from.lon + turn(l.from.lon, l.to.lon) / 2)
-                val right = norm360(l.bearing + 90); val left = norm360(l.bearing - 90)
-                val rightInside = inside(step(mid, right, 0.7), p); val leftInside = inside(step(mid, left, 0.7), p)
-                if (rightInside == leftInside) return@let null // cannot tell which side is indoors
-                val out = if (rightInside) left else right
-                l.copy(from = mid, to = step(mid, out, 8.0), bearing = out, wall = l.from to l.to)
-            }
+        polygons.mapNotNull { nearest(tap, it, reachMetres) }.sortedBy { distance(tap, it.from, it.to) }.firstNotNullOfOrNull { l ->
+            val mid = LatLon((l.from.lat + l.to.lat) / 2, l.from.lon + turn(l.from.lon, l.to.lon) / 2)
+            val right = norm360(l.bearing + 90); val left = norm360(l.bearing - 90)
+            // Check every building: a wall shared with a neighbour, or a building cut at the edge of a map tile, is not an outer wall.
+            val rightInside = polygons.any { inside(step(mid, right, 0.7), it) }; val leftInside = polygons.any { inside(step(mid, left, 0.7), it) }
+            if (rightInside == leftInside) return@firstNotNullOfOrNull null // cannot tell which side is indoors
+            val out = if (rightInside) left else right
+            l.copy(from = mid, to = step(mid, out, 8.0), bearing = out, wall = l.from to l.to)
+        }
 
     private fun step(p: LatLon, bearing: Double, metres: Double) = LatLon(
         p.lat + metres * cos(bearing * DEG) / 110574, p.lon + metres * kotlin.math.sin(bearing * DEG) / (111320 * cos(p.lat * DEG)),

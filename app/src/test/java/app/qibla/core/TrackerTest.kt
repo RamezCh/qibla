@@ -47,6 +47,36 @@ class TrackerTest {
     }
 }
 
+class ReviewTest {
+    private val field = Magnetic.field(LatLon(52.52, 13.405), 0.0, 2026.98)
+    private val clean = CompassSample(field.strength, field.dip, 2.0, null, true, null)
+
+    @Test fun missingGyroscopeReadingsEndTheDirection() {
+        val i = Inertial(); i.onAccel(0.0, doubleArrayOf(0.0, 0.0, 9.81))
+        for (k in 0..50) i.onGyro(k * 0.02, DoubleArray(3))
+        assertEquals(0, i.breaks); i.onGyro(1.5, DoubleArray(3)); assertEquals(1, i.breaks)
+        val t = Tracker(); t.align(200.0, 10.0, 0.0, 3.0, 0)
+        fun level(breaks: Int) = t.update(Tick(1.0, null, 10.0, null, breaks = breaks), field, 0.0, true).reading.level
+        assertEquals(Level.GOOD, level(0)); assertEquals(Level.BAD, level(1))
+    }
+
+    @Test fun noGreenWhenAGoodCompassContradicts() {
+        for ((compass, green) in listOf(110.0 to true, 280.0 to false, 135.0 to false)) {
+            val t = Tracker(); t.align(100.0, 0.0, 0.0, 3.0)
+            assertEquals(green, Quality.aligned(t.update(Tick(1.0, compass, 0.0, clean), field, 0.0, true).reading, 0.0))
+        }
+        val t = Tracker(); t.align(100.0, 0.0, 0.0, 3.0) // a disturbed compass has no say
+        assertTrue(Quality.aligned(t.update(Tick(1.0, 280.0, 0.0, clean.copy(strength = 300.0)), field, 0.0, true).reading, 0.0))
+    }
+
+    @Test fun wallsInsideABlockAreNotOuterWalls() {
+        fun box(w: Double, e: Double) = listOf(listOf(LatLon(52.0, w), LatLon(52.0003, w), LatLon(52.0003, e), LatLon(52.0, e), LatLon(52.0, w)))
+        val both = listOf(box(13.0, 13.0006), box(13.0006, 13.0012)) // two houses, or one cut at a tile edge
+        assertEquals(null, MapLines.outerWall(LatLon(52.00015, 13.0006), both, 5.0))
+        assertEquals(90.0, MapLines.outerWall(LatLon(52.00015, 13.0012), both, 5.0)!!.bearing, 0.1)
+    }
+}
+
 class AlignmentTest {
     private val field = Magnetic.field(LatLon(52.52, 13.405), 0.0, 2026.98)
     private val clean = CompassSample(field.strength, field.dip, 2.0, null, true, null)

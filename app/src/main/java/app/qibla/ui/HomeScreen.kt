@@ -123,6 +123,7 @@ private fun SkyAligner(state: UiState, sun: Boolean, onLinedUp: (SkyTarget) -> U
         GuideClip(if (sun) Clip.SHADOW else Clip.MOON, 170.dp)
         Text(stringResource(if (sun) R.string.sun_steps else R.string.moon_steps), Modifier.fillMaxWidth())
         if (sun) Text(stringResource(R.string.sun_safety), color = colors.error, fontWeight = FontWeight.Medium)
+        if (state.clockUnsure) Text(stringResource(R.string.clock_unsure), color = colors.error, fontWeight = FontWeight.Medium)
         if (target != null) {
             if (state.hasGyroscope) LineUpButton(state) { onLinedUp(target) }
             else state.qibla?.let { Text(angleFrom(turn(target.heading, it.azimuth)), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }

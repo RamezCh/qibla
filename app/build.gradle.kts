@@ -14,6 +14,8 @@ android {
         versionName = "0.8"
     }
     buildFeatures { compose = true }
+    // An encrypted block only Google can read; F-Droid refuses it.
+    dependenciesInfo { includeInApk = false; includeInBundle = false }
     androidResources { generateLocaleConfig = true }
     packaging { jniLibs { useLegacyPackaging = true } } // compressed, so the file is small enough to share
     // One small file per phone type; current phones use arm64-v8a.

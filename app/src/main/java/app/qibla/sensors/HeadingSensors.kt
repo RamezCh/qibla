@@ -5,6 +5,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.display.DisplayManager
+import android.view.Display
 import app.qibla.core.CompassSample
 import app.qibla.core.DEG
 import app.qibla.core.Inertial
@@ -31,6 +33,13 @@ class HeadingSensors(context: Context, private val onTick: (Tick) -> Unit) : Sen
     private var inertial = Inertial()
     val motion = Motion()
     private var calibrated = true
+    private val display = (context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).getDisplay(Display.DEFAULT_DISPLAY)
+
+    /**
+     * Sensors measure from the device's own top edge, but directions are shown from the top of the screen. The two differ
+     * on tablets and unfolded phones, where Android may turn the screen even though the app asks for portrait.
+     */
+    private fun toScreen(heading: Double) = norm360(heading + 90.0 * (display?.rotation ?: 0))
 
     fun start() {
         inertial = Inertial()
@@ -50,7 +59,7 @@ class HeadingSensors(context: Context, private val onTick: (Tick) -> Unit) : Sen
         when (e.sensor.type) {
             Sensor.TYPE_ACCELEROMETER -> {
                 inertial.onAccel(t, v())
-                if (!hasCompass) onTick(Tick(t, null, inertial.yaw, null, inertial.tilt ?: 0.0, inertial.settled))
+                if (!hasCompass) onTick(Tick(t, null, inertial.yaw?.let(::toScreen), null, inertial.tilt ?: 0.0, inertial.settled, inertial.breaks))
             }
             Sensor.TYPE_GYROSCOPE_UNCALIBRATED -> { inertial.onGyro(t, v(), v(3)); motion.onGyro(t, v()) }
             Sensor.TYPE_GYROSCOPE -> { inertial.onGyro(t, v()); motion.onGyro(t, v()) }
@@ -67,11 +76,11 @@ class HeadingSensors(context: Context, private val onTick: (Tick) -> Unit) : Sen
         val dip = inertial.dip ?: return
         val tilt = inertial.tilt ?: return
         val direct = inertial.directHeading ?: return
-        onTick(Tick(t, heading, inertial.yaw, CompassSample(
+        onTick(Tick(t, toScreen(heading), inertial.yaw?.let(::toScreen), CompassSample(
             strength = strength, dip = dip, tilt = tilt,
             reportedError = values.getOrNull(4)?.takeIf { it > 0 }?.let { it / DEG },
             calibrated = calibrated, gyroDisagreement = null, lag = abs(turn(direct, heading)),
-        ), tilt, inertial.settled))
+        ), tilt, inertial.settled, inertial.breaks))
     }
 
     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {

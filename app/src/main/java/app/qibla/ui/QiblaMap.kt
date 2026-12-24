@@ -143,7 +143,7 @@ private fun MapHere(
     LaunchedEffect(style, place.at, place.errorMetres) {
         val s = style ?: return@LaunchedEffect
         s.getSourceAs<GeoJsonSource>(YOU)?.setGeoJson(feature(place.at))
-        s.getSourceAs<GeoJsonSource>(AREA)?.setGeoJson(circle(place.at, if (place.kind == PlaceKind.CITY) 0.0 else place.errorMetres))
+        s.getSourceAs<GeoJsonSource>(AREA)?.setGeoJson(circle(place.at, if (place.kind == PlaceKind.CITY) 0.0 else place.errorMetres.coerceAtMost(50_000.0)))
         s.getSourceAs<GeoJsonSource>(QIBLA)?.setGeoJson(LineString.fromLngLats(Geo.path(place.at, Geo.KAABA, 100).map(::pt)))
     }
     LaunchedEffect(style, place.at, zone) {

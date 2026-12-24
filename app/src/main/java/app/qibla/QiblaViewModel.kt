@@ -44,6 +44,9 @@ data class UiState(
     val turn: Double? = null,
     val aligned: Boolean = false,
     val locationAllowed: Boolean = false,
+    /** Location is switched on in the phone's settings. */
+    val locationOn: Boolean = true,
+    val clockUnsure: Boolean = false,
     /** The way being set up now; null while the direction is shown. */
     val way: Way? = null,
     val look: Look = Look.ARROW,
@@ -106,8 +109,9 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     /** Things that change slowly: the sky, the connection and the advice. */
     fun refresh() {
         val s = _state.value
+        _state.update { it.copy(locationOn = places.switchedOn(), clockUnsure = places.clockUnsure()) }
         val place = s.place ?: return
-        val now = System.currentTimeMillis() + places.clockOffsetMillis
+        val now = places.now()
         val sun = Sky.sun(place.at, now); val moon = Sky.moon(place.at, now)
         val ready = areas.ready(place.at)
         val advice = Recommend.advise(Conditions(
@@ -141,7 +145,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     fun lineUp(heading: Double, error: Double) {
         val t = last ?: return
         val yaw = t.gyroYaw ?: return
-        val difference = tracker.align(heading, yaw, t.seconds, error)
+        val difference = tracker.align(heading, yaw, t.seconds, error, t.breaks)
         _state.update { it.copy(alignedBy = it.way, way = null, alignmentDifference = difference) }
     }
 

@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
                 val way = state.way
                 when {
                     top == 'l' -> LocationScreen(model.places, onLocate = locate, onBack = back, onLanguage = language) { model.choose(it); pages = "" }
-                    state.place == null -> WelcomeScreen(state.locationAllowed, onLocate = locate, onCity = { open('l') }, onLanguage = language)
+                    state.place == null -> WelcomeScreen(state.locationAllowed, state.locationOn, onLocate = locate, onCity = { open('l') }, onLanguage = language)
                     top == 't' || top == null && state.way == null && !state.toured -> TourScreen { model.toured(); pages = pages.removeSuffix("t") }
                     top == 'c' -> CalibrateScreen(state, onRestart = model::startCalibration, onMap = { model.endCalibration(); way(Way.ROOM) }, onBack = back)
                     top == 'g' -> GuideScreen(onCalibrate = { open('c') }, onSources = { open('s') }, onBack = back)

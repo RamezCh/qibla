@@ -39,14 +39,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun WelcomeScreen(searching: Boolean, onLocate: () -> Unit, onCity: () -> Unit, onLanguage: () -> Unit) {
+fun WelcomeScreen(searching: Boolean, locationOn: Boolean, onLocate: () -> Unit, onCity: () -> Unit, onLanguage: () -> Unit) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(stringResource(R.string.welcome), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         Text(
-            stringResource(if (searching) R.string.finding else R.string.welcome_body),
+            stringResource(if (searching && !locationOn) R.string.location_off else if (searching) R.string.finding else R.string.welcome_body),
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
         if (!searching) Button(onLocate, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.use_location)) }
