@@ -17,7 +17,6 @@ import app.qibla.location.Place
 import app.qibla.location.PlaceKind
 import app.qibla.location.Places
 import app.qibla.sensors.HeadingSensors
-import app.qibla.sensors.SensorTick
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -55,7 +54,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         tracker.reset() // the phone may have moved while the gyroscope was off
     }
 
-    fun choose(city: City) { places.stop(); setPlace(places.choose(city)) }
+    fun choose(city: City) { places.stop(); tracker.reset(); setPlace(places.choose(city)) }
 
     fun useMyLocation() {
         places.forgetCity()
@@ -70,13 +69,13 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(place = p, qibla = Geo.qibla(p.at)) }
     }
 
-    private fun onSensor(t: SensorTick) {
+    private fun onSensor(t: Tick) {
         val f = field ?: return
         val s = _state.value
         val place = s.place ?: return
         val qibla = s.qibla ?: return
         val tracked = tracker.update(
-            Tick(t.seconds, t.magneticHeading?.let { norm360(it + f.declination) }, t.gyroYaw, t.sample),
+            t.copy(compass = t.compass?.let { norm360(it + f.declination) }),
             f, Geo.bearingUncertainty(qibla.distance, place.errorMetres), modelCurrent,
         )
         val turn = tracked.heading?.let { turn(it, qibla.azimuth) }

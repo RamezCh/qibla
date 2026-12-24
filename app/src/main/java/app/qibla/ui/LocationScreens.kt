@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import app.qibla.R
 import app.qibla.location.City
 import app.qibla.location.Places
-import java.text.Normalizer
+import app.qibla.location.plain
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -52,15 +52,13 @@ fun WelcomeScreen(searching: Boolean, onLocate: () -> Unit, onCity: () -> Unit) 
     }
 }
 
-private fun plain(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase(Locale.ROOT)
-
 @Composable
 fun LocationScreen(places: Places, onLocate: () -> Unit, onBack: () -> Unit, onCity: (City) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val found by produceState(emptyList<City>(), query) {
         value = withContext(Dispatchers.Default) {
             val q = plain(query.trim())
-            places.cities.asSequence().filter { plain(it.name).startsWith(q) }.take(50).toList()
+            places.cities.asSequence().filter { it.key.startsWith(q) }.take(50).toList()
         }
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp)) {

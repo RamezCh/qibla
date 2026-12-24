@@ -9,12 +9,22 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import app.qibla.core.LatLon
+import java.text.Normalizer
+import java.util.Locale
 
 enum class PlaceKind { FIX, SAVED, CITY }
 
 data class Place(val at: LatLon, val errorMetres: Double, val kind: PlaceKind, val epochMillis: Long, val name: String? = null)
 
-data class City(val name: String, val country: String, val at: LatLon)
+data class City(val name: String, val country: String, val at: LatLon) {
+    /** Lower case without accents, so "sao" finds São Paulo. */
+    val key = plain(name)
+}
+
+private val MARKS = Regex("\\p{Mn}+")
+
+fun plain(s: String): String =
+    (if (s.all { it.code < 128 }) s else Normalizer.normalize(s, Normalizer.Form.NFD).replace(MARKS, "")).lowercase(Locale.ROOT)
 
 /** Location from the phone itself (GPS works without internet), the last saved one, or a chosen city. */
 class Places(private val context: Context) {

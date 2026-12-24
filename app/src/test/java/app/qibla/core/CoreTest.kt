@@ -88,9 +88,9 @@ class CoreTest {
     @Test fun greenNeverAppearsOnABadReading() {
         val bad = listOf(
             null, sample(strength = field.strength * 1.5), sample(strength = field.strength * 0.6),
-            sample(dip = field.dip - 20), sample(tilt = 60.0), sample(calibrated = false), sample(gyro = 12.0), sample(gyro = -12.0),
+            sample(dip = field.dip - 20), sample(tilt = 60.0), sample(calibrated = false), sample(gyro = 12.0), sample(gyro = -12.0), sample().copy(lag = 25.0),
         ).map { read(it) } + read(sample(), bearing = 25.0) + read(sample(), current = false) +
-            Quality.carried(3.0, 121.0, 0.0) + Quality.carried(3.0, 1.0, 20.0)
+            Quality.carried(3.0, 121.0, 0.0) + Quality.carried(3.0, 1.0, 20.0) + Quality.carried(3.0, 1.0, 0.0, tilt = 60.0)
         bad.forEach { assertNotEquals("$it", Level.GOOD, it.level); assertTrue(!Quality.aligned(it, 0.0)) }
     }
 

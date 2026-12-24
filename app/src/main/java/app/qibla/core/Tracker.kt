@@ -3,7 +3,10 @@ package app.qibla.core
 import kotlin.math.exp
 
 /** One moment of sensor input. Headings are degrees clockwise; [compass] is already relative to true north. */
-data class Tick(val seconds: Double, val compass: Double?, val gyroYaw: Double?, val sample: CompassSample?)
+data class Tick(
+    val seconds: Double, val compass: Double?, val gyroYaw: Double?, val sample: CompassSample?,
+    val tilt: Double = 0.0, val settled: Boolean = true,
+)
 
 enum class Source { COMPASS, HELD, ALIGNED }
 
@@ -34,7 +37,7 @@ class Tracker {
     fun update(t: Tick, field: MagneticField, bearingError: Double, modelCurrent: Boolean): Tracked {
         aligned?.let { a ->
             if (t.gyroYaw == null) return@let
-            return Tracked(norm360(t.gyroYaw + a.offset), Quality.carried(a.error, t.seconds - a.seconds, bearingError), Source.ALIGNED)
+            return Tracked(norm360(t.gyroYaw + a.offset), Quality.carried(a.error, t.seconds - a.seconds, bearingError, t.settled, t.tilt), Source.ALIGNED)
         }
         // A disputed compass stays disputed: time passing does not make it right.
         if (!disputed) learned?.let { if (t.seconds - it.seconds > Quality.HOLD_SECONDS) learned = null }
@@ -52,7 +55,7 @@ class Tracker {
         }
         val l = learned
         if (reading.problem == Problem.INTERFERENCE && l != null && t.gyroYaw != null) {
-            val held = Quality.carried(l.error, t.seconds - l.seconds, bearingError)
+            val held = Quality.carried(l.error, t.seconds - l.seconds, bearingError, t.settled, t.tilt)
             if (held.level != Level.BAD) {
                 // Usable, but never green: the compass itself is disturbed.
                 return Tracked(norm360(t.gyroYaw + l.offset), Reading(Level.FAIR, held.error, Problem.INTERFERENCE), Source.HELD)

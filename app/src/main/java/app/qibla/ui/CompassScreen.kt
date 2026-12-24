@@ -78,7 +78,7 @@ fun CompassScreen(state: UiState, onChangePlace: () -> Unit) {
         }
         Dial(turn, arrow, if (state.aligned) colors.primary else colors.outlineVariant)
 
-        Column(Modifier.heightIn(min = 150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.heightIn(min = 210.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Guidance(turn, state.aligned, reading?.level)
             Spacer(Modifier.heightIn(min = 16.dp))
             if (reading != null) Status(state)
