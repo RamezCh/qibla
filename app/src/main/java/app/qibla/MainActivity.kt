@@ -19,9 +19,13 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.qibla.ui.CalibrateScreen
 import app.qibla.ui.GuideScreen
-import app.qibla.ui.HomeScreen
 import app.qibla.ui.LocationScreen
+import app.qibla.ui.MainScreen
+import app.qibla.ui.MenuScreen
 import app.qibla.ui.QiblaTheme
+import app.qibla.ui.SourcesScreen
+import app.qibla.ui.WayScreen
+import app.qibla.ui.WaysScreen
 import app.qibla.ui.WelcomeScreen
 
 class MainActivity : ComponentActivity() {
@@ -37,32 +41,37 @@ class MainActivity : ComponentActivity() {
         setContent {
             QiblaTheme {
                 val state by model.state.collectAsStateWithLifecycle()
-                var choosing by rememberSaveable { mutableStateOf(false) }
-                var calibrate by rememberSaveable { mutableStateOf(false) }
-                var guide by rememberSaveable { mutableStateOf(false) }
+                // Open pages, the last one on top: m menu, w other ways, l location, g guide, s sources, c compass set-up.
+                var pages by rememberSaveable { mutableStateOf("") }
+                val top = pages.lastOrNull()
+                fun open(page: Char) { pages += page }
+                fun way(way: Way?) { pages = ""; model.setUp(way) }
+                val back = { if (top == 'c') model.endCalibration(); pages = pages.dropLast(1) }
                 val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-                    if (model.places.allowed()) model.useMyLocation() else choosing = true
+                    if (model.places.allowed()) model.useMyLocation() else open('l')
                 }
                 val locate = {
-                    choosing = false
+                    pages = ""
                     if (model.places.allowed()) model.useMyLocation()
                     else ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
-                val stopCalibrating = { calibrate = false; model.endCalibration() }
-                LaunchedEffect(calibrate) { if (calibrate) model.startCalibration() }
-                BackHandler(choosing || guide || calibrate) { if (calibrate) stopCalibrating() else { choosing = false; guide = false } }
+                val language = { Language.toggle(this) }
+                LaunchedEffect(top) { if (top == 'c') model.startCalibration() }
+                BackHandler(top != null || state.way != null) { if (top != null) back() else model.setUp(null) }
+                val way = state.way
                 when {
-                    choosing -> LocationScreen(model.places, onLocate = locate, onBack = { choosing = false }, onLanguage = { Language.toggle(this) }) {
-                        model.choose(it); choosing = false
-                    }
-                    state.place == null -> WelcomeScreen(state.locationAllowed, onLocate = locate, onCity = { choosing = true }, onLanguage = { Language.toggle(this) })
-                    calibrate -> CalibrateScreen(state, onRestart = model::startCalibration, onMap = { stopCalibrating(); guide = false; model.select(Tab.MAP) }, onBack = stopCalibrating)
-                    guide -> GuideScreen(onCalibrate = { calibrate = true }) { guide = false }
-                    else -> HomeScreen(
-                        state, model.areas, onChangePlace = { choosing = true }, onTab = model::select, onLook = model::show, onGuide = { guide = true },
-                        onAreasChanged = model::refresh, onSky = { model.lineUp(it.heading, it.error) },
-                        onMap = { model.lineUp(it.bearing, it.error) }, onAgain = model::again, onSpot = model::pin, onLocate = model::useMyLocation, onCalibrate = { calibrate = true },
+                    top == 'l' -> LocationScreen(model.places, onLocate = locate, onBack = back, onLanguage = language) { model.choose(it); pages = "" }
+                    state.place == null -> WelcomeScreen(state.locationAllowed, onLocate = locate, onCity = { open('l') }, onLanguage = language)
+                    top == 'c' -> CalibrateScreen(state, onRestart = model::startCalibration, onMap = { model.endCalibration(); way(Way.ROOM) }, onBack = back)
+                    top == 'g' -> GuideScreen(onCalibrate = { open('c') }, onSources = { open('s') }, onBack = back)
+                    top == 's' -> SourcesScreen(back)
+                    top == 'm' -> MenuScreen(state, model.areas, { open('l') }, { open('c') }, { open('g') }, language, model::refresh, back)
+                    top == 'w' -> WaysScreen(state, ::way, onCompass = { pages = ""; model.useCompass() }, onBack = back)
+                    way != null -> WayScreen(
+                        state, way, model.areas, model::setUp, onSky = { model.lineUp(it.heading, it.error) }, onMap = { model.lineUp(it.bearing, it.error) },
+                        onSpot = model::pin, onBack = { model.setUp(null) },
                     )
+                    else -> MainScreen(state, model.areas, model::show, model::showZones, { open('l') }, { open('m') }, { open('w') }, ::way, { open('c') })
                 }
             }
         }

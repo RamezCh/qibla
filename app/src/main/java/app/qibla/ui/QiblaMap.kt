@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.view.Gravity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
@@ -95,8 +97,8 @@ data class Facing(val heading: Double, val trusted: Boolean)
 @Composable
 fun QiblaMap(
     place: Place, areas: MapAreas, facing: Facing?, threeD: Boolean, modifier: Modifier,
-    line: MapLine? = null, onTap: ((MapLibreMap, LatLng) -> Unit)? = null,
-) = key(rememberAnchor(place)) { MapHere(place, areas, facing, threeD, modifier, line, onTap) }
+    line: MapLine? = null, zone: Boolean = false, topInset: Dp = 0.dp, onTap: ((MapLibreMap, LatLng) -> Unit)? = null,
+) = key(rememberAnchor(place)) { MapHere(place, areas, facing, threeD, modifier, line, zone, topInset, onTap) }
 
 /** Changes only when you are somewhere else, so the map and anything picked on it never belong to the previous place. */
 @Composable
@@ -110,7 +112,7 @@ fun rememberAnchor(place: Place): Place {
 @Composable
 private fun MapHere(
     place: Place, areas: MapAreas, facing: Facing?, threeD: Boolean, modifier: Modifier,
-    line: MapLine?, onTap: ((MapLibreMap, LatLng) -> Unit)?,
+    line: MapLine?, zone: Boolean, topInset: Dp, onTap: ((MapLibreMap, LatLng) -> Unit)?,
 ) {
     val back = stringResource(R.string.map_recentre)
     val density = LocalDensity.current.density
@@ -127,6 +129,11 @@ private fun MapHere(
             m.uiSettings.isRotateGesturesEnabled = false
             m.uiSettings.isTiltGesturesEnabled = false
             m.uiSettings.isCompassEnabled = false
+            if (topInset > 0.dp) { // the map credit must stay visible, so it moves out from under the legend
+                val top = (topInset.value * density).toInt(); val side = (12 * density).toInt()
+                m.uiSettings.logoGravity = Gravity.TOP or Gravity.START; m.uiSettings.setLogoMargins(side, top, 0, 0)
+                m.uiSettings.attributionGravity = Gravity.TOP or Gravity.START; m.uiSettings.setAttributionMargins(side + (92 * density).toInt(), top, 0, 0)
+            }
             m.addOnMapClickListener { p -> tap?.invoke(m, p); tap != null }
             m.addOnCameraMoveStartedListener { why -> if (why == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) follows = false }
             m.setStyle(areas.style(here.at)) { s -> addLayers(s, density); style = s }
@@ -139,11 +146,10 @@ private fun MapHere(
         s.getSourceAs<GeoJsonSource>(AREA)?.setGeoJson(circle(place.at, if (place.kind == PlaceKind.CITY) 0.0 else place.errorMetres))
         s.getSourceAs<GeoJsonSource>(QIBLA)?.setGeoJson(LineString.fromLngLats(Geo.path(place.at, Geo.KAABA, 100).map(::pt)))
     }
-    // Not while picking a wall or street: the zone would cover what people are looking for.
-    LaunchedEffect(style, place.at, onTap == null) {
+    LaunchedEffect(style, place.at, zone) {
         val q = Geo.inverse(place.at, Geo.KAABA)
         style?.getLayerAs<SymbolLayer>(ZONE)?.setProperties(
-            visibility(if (onTap == null && Zone.hanafiApplies(q.distance)) Property.VISIBLE else Property.NONE), iconRotate(q.azimuth.toFloat()),
+            visibility(if (zone && Zone.hanafiApplies(q.distance)) Property.VISIBLE else Property.NONE), iconRotate(q.azimuth.toFloat()),
         )
     }
     // A better fix moves the map too, unless someone is looking around on it.
@@ -184,7 +190,7 @@ private fun MapHere(
         AndroidView({ view }, Modifier.fillMaxSize())
         if (!follows) SmallFloatingActionButton(
             { follows = true; centre = place.at; map?.animateCamera(CameraUpdateFactory.newLatLng(LatLng(place.at.lat, place.at.lon))) },
-            Modifier.align(Alignment.TopEnd).padding(8.dp).semantics { contentDescription = back },
+            Modifier.align(Alignment.CenterEnd).padding(12.dp).semantics { contentDescription = back },
             containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.primary,
         ) { Text("◎", fontSize = 28.sp) }
     }
@@ -233,12 +239,14 @@ private fun arrowImage(density: Float): Bitmap {
     return b
 }
 
-/** The directions the Hanafi school accepts, around straight up. */
+/** The directions the Hanafi school accepts, around straight up: stronger up to the cautious limit, faint up to the outer one. */
 private fun zoneImage(density: Float): Bitmap {
     val n = (240 * density).toInt(); val z = Zone.HANAFI.toFloat(); val edge = 2 * density
     val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); b.density = (density * 160).toInt()
     val c = Canvas(b); val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    p.color = 0x2E8250C4; c.drawArc(edge, edge, n - edge, n - edge, -90f - z, 2 * z, true, p)
+    val near = Zone.HANAFI_CAUTIOUS.toFloat()
+    p.color = 0x248250C4; c.drawArc(edge, edge, n - edge, n - edge, -90f - z, 2 * z, true, p)
+    p.color = 0x508250C4; c.drawArc(edge, edge, n - edge, n - edge, -90f - near, 2 * near, true, p)
     p.style = Paint.Style.STROKE; p.strokeWidth = edge; p.color = 0xFF8250C4.toInt(); c.drawArc(edge, edge, n - edge, n - edge, -90f - z, 2 * z, true, p)
     return b
 }

@@ -1,14 +1,12 @@
 package app.qibla.ui
 
 import android.graphics.RectF
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -19,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.qibla.R
 import app.qibla.UiState
+import app.qibla.Way
 import app.qibla.core.LatLon
 import app.qibla.core.Level
 import app.qibla.core.MapLine
@@ -54,11 +52,12 @@ import org.maplibre.geojson.MultiPolygon
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 
-/** What the phone is lined up with. ROOM needs no view outside, only the building's outer wall. */
-private enum class Pick(val chip: Int, val title: Int, val hint: Int, val missed: Int, val then: Int) {
-    STREET(R.string.map_wall, R.string.map_tap_wall, R.string.map_hint, R.string.map_missed, R.string.map_point_wall),
-    ROOM(R.string.map_room, R.string.map_tap_room, R.string.map_hint_room, R.string.map_missed_room, R.string.map_point_room),
-    LANDMARK(R.string.map_landmark, R.string.map_tap_landmark, R.string.map_hint, R.string.map_too_close, R.string.map_point_landmark),
+/** The wording for each way of using the map. ROOM needs no view outside, only the building's outer wall. */
+private class Words(val title: Int, val hint: Int?, val missed: Int, val then: Int)
+private fun words(way: Way) = when (way) {
+    Way.ROOM -> Words(R.string.map_tap_room, R.string.map_hint_room, R.string.map_missed_room, R.string.map_point_room)
+    Way.LANDMARK -> Words(R.string.map_tap_landmark, null, R.string.map_too_close, R.string.map_point_landmark)
+    else -> Words(R.string.map_tap_wall, null, R.string.map_missed, R.string.map_point_wall)
 }
 
 fun facing(state: UiState): Facing? {
@@ -68,20 +67,19 @@ fun facing(state: UiState): Facing? {
 }
 
 @Composable
-fun MapAligner(state: UiState, areas: MapAreas, onAreasChanged: () -> Unit, onLinedUp: (MapLine) -> Unit, onSpot: (LatLon) -> Unit, onLocate: () -> Unit, modifier: Modifier = Modifier) {
+fun MapAligner(state: UiState, areas: MapAreas, pick: Way, onPick: (Way) -> Unit, onLinedUp: (MapLine) -> Unit, onSpot: (LatLon) -> Unit, modifier: Modifier = Modifier) {
     val place = state.place ?: return
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current.density
-    var pick by rememberSaveable { mutableStateOf(Pick.STREET) }
-    var line by remember(rememberAnchor(place)) { mutableStateOf<MapLine?>(null) }
+    val words = words(pick)
+    var line by remember(rememberAnchor(place), pick) { mutableStateOf<MapLine?>(null) }
     var placing by remember { mutableStateOf(false) }
-    var missed by remember { mutableStateOf(false) }
-    val saving by areas.saving.collectAsStateWithLifecycle()
+    var missed by remember(pick) { mutableStateOf(false) }
 
     Column(modifier) {
-        Text(stringResource(if (placing) R.string.spot_tap else pick.title), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
-        Row(Modifier.align(Alignment.CenterHorizontally).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pick.entries.forEach { p -> FilterChip(pick == p, { pick = p; line = null; missed = false; placing = false }, { Text(stringResource(p.chip)) }) }
+        Text(stringResource(if (placing) R.string.spot_tap else words.title), Modifier.fillMaxWidth().padding(vertical = 8.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+        if (pick != Way.ROOM) Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(Way.STREET to R.string.map_wall, Way.LANDMARK to R.string.map_landmark).forEach { (w, t) -> FilterChip(pick == w, { onPick(w); placing = false }, { Text(stringResource(t)) }) }
         }
         if (!state.mapReady) {
             Text(stringResource(R.string.map_offline), Modifier.weight(1f).padding(24.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -97,55 +95,50 @@ fun MapAligner(state: UiState, areas: MapAreas, onAreasChanged: () -> Unit, onLi
             )
             missed = line == null
         }
-        Column(Modifier.fillMaxWidth().heightIn(min = 128.dp)) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
             val l = line
             if (l == null) {
-                val text = when {
+                val text: Int? = when {
                     placing -> R.string.spot_hint
-                    missed -> pick.missed
-                    pick == Pick.LANDMARK && place.kind != PlaceKind.PINNED -> R.string.map_needs_fix
-                    else -> pick.hint
+                    missed -> words.missed
+                    pick == Way.LANDMARK && place.kind != PlaceKind.PINNED -> R.string.map_needs_fix
+                    else -> words.hint
                 }
-                Text(stringResource(text), Modifier.padding(top = 8.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                if (f != null && !f.trusted && !missed) Text(stringResource(R.string.facing_untrusted), color = colors.error, style = MaterialTheme.typography.bodyMedium)
+                if (text != null) Text(stringResource(text), Modifier.padding(top = 8.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 if (!placing && place.kind == PlaceKind.FIX && place.errorMetres > 50)
                     Text(stringResource(R.string.spot_doubt, place.errorMetres.roundToInt()), color = colors.error, style = MaterialTheme.typography.bodyMedium)
-                Row {
-                    TextButton({ placing = !placing }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(if (placing) R.string.spot_cancel else R.string.spot_set)) }
-                    if (place.kind == PlaceKind.PINNED && !placing) TextButton(onLocate, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.use_location)) }
-                }
-                if (!placing) SaveRow(areas, saving, place.at, onAreasChanged)
+                TextButton({ placing = !placing }, Modifier.heightIn(min = 48.dp).align(Alignment.CenterHorizontally)) { Text(stringResource(if (placing) R.string.spot_cancel else R.string.spot_set)) }
             } else {
-                Text(stringResource(pick.then), Modifier.padding(top = 8.dp))
+                Text(stringResource(words.then), Modifier.padding(top = 8.dp))
                 state.qibla?.let { Text(angleFrom(turn(l.bearing, it.azimuth)), color = colors.primary, fontWeight = FontWeight.Medium) }
-                if (state.hasGyroscope) Row {
-                    if (pick == Pick.STREET) TextButton({ line = l.flipped() }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.map_flip)) }
-                    LineUpButton(state, Modifier.weight(1f)) { onLinedUp(l) }
-                }
+                if (pick == Way.STREET) TextButton({ line = l.flipped() }, Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) { Text(stringResource(R.string.map_flip)) }
+                if (state.hasGyroscope) LineUpButton(state) { onLinedUp(l) }
             }
         }
     }
 }
 
-private fun find(pick: Pick, m: MapLibreMap, p: LatLng, you: LatLon, error: Double, reach: Float): MapLine? {
+private fun find(pick: Way, m: MapLibreMap, p: LatLng, you: LatLon, error: Double, reach: Float): MapLine? {
     val tap = LatLon(p.latitude, p.longitude)
-    if (pick == Pick.LANDMARK) return MapLines.landmark(you, tap, error)
+    if (pick == Way.LANDMARK) return MapLines.landmark(you, tap, error)
     val c = m.projection.toScreenLocation(p)
-    val wanted = if (pick == Pick.ROOM) listOf("building") else listOf("building", "transportation")
+    val wanted = if (pick == Way.ROOM) listOf("building") else listOf("building", "transportation")
     val layers = m.style?.layers.orEmpty().filter { l ->
         when (l) { is LineLayer -> l.sourceLayer; is FillLayer -> l.sourceLayer; else -> null } in wanted
     }.map { it.id }
     val shapes = m.queryRenderedFeatures(RectF(c.x - reach, c.y - reach, c.x + reach, c.y + reach), *layers.toTypedArray())
         .mapNotNull { it.geometry() }
     val metres = reach * m.projection.getMetersPerPixelAtLatitude(p.latitude)
-    return if (pick == Pick.ROOM) MapLines.outerWall(tap, shapes.flatMap(::polygons), metres) else MapLines.nearest(tap, shapes.flatMap(::outlines), metres)
+    return if (pick == Way.ROOM) MapLines.outerWall(tap, shapes.flatMap(::polygons), metres) else MapLines.nearest(tap, shapes.flatMap(::outlines), metres)
 }
 
+/** Keeps the map around [at] on the phone for use without internet. */
 @Composable
-private fun SaveRow(areas: MapAreas, saving: Saving, at: LatLon, onChanged: () -> Unit) {
+fun SaveRow(areas: MapAreas, at: LatLon, onChanged: () -> Unit) {
+    val saving by areas.saving.collectAsStateWithLifecycle()
     val area = areas.saved(at)
     when {
-        saving is Saving.Running -> Text(stringResource(R.string.map_saving, saving.percent), Modifier.padding(vertical = 14.dp))
+        saving is Saving.Running -> Text(stringResource(R.string.map_saving, (saving as Saving.Running).percent), Modifier.padding(vertical = 14.dp))
         area != null -> Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.map_saved), Modifier.weight(1f))
             TextButton({ areas.remove(area, onChanged) }) { Text(stringResource(R.string.map_remove)) }

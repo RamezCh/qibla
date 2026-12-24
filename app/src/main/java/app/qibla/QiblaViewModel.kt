@@ -43,10 +43,13 @@ data class UiState(
     val turn: Double? = null,
     val aligned: Boolean = false,
     val locationAllowed: Boolean = false,
-    val tab: Tab = Tab.COMPASS,
+    /** The way being set up now; null while the direction is shown. */
+    val way: Way? = null,
     val look: Look = Look.ARROW,
-    /** The tab whose alignment is in use, if any. */
-    val alignedBy: Tab? = null,
+    /** The way the direction was set, or null for the compass. */
+    val alignedBy: Way? = null,
+    /** Whether the map explains and shows the Hanafi area. */
+    val zones: Boolean = true,
     /** How far the last alignment was from the one before it. */
     val alignmentDifference: Double? = null,
     val sun: SkyTarget? = null,
@@ -60,7 +63,8 @@ data class UiState(
     val tilt: Double? = null,
 )
 
-enum class Tab { COMPASS, SKY, MAP }
+/** Ways to set the direction without the compass. */
+enum class Way(val sky: Boolean) { ROOM(false), STREET(false), LANDMARK(false), SUN(true), MOON(true) }
 
 /** How the direction is shown. */
 enum class Look { ARROW, MAP_2D, MAP_3D }
@@ -73,12 +77,11 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     private var field: MagneticField? = null
     private var modelCurrent = true
     private var last: Tick? = null
-    private var alignedAt = 0.0
     private var ticker: Job? = null
 
     private val looks = app.getSharedPreferences("look", Application.MODE_PRIVATE)
 
-    private val _state = MutableStateFlow(UiState(everCalibrated = looks.getBoolean("calibrated", false), look = Look.entries.firstOrNull { it.name == looks.getString("look", null) } ?: Look.ARROW, locationAllowed = places.allowed(), hasGyroscope = sensors.hasGyroscope))
+    private val _state = MutableStateFlow(UiState(zones = looks.getBoolean("zones", true), everCalibrated = looks.getBoolean("calibrated", false), look = Look.entries.firstOrNull { it.name == looks.getString("look", null) } ?: Look.ARROW, locationAllowed = places.allowed(), hasGyroscope = sensors.hasGyroscope))
     val state: StateFlow<UiState> = _state
 
     init { places.remembered()?.let(::setPlace) }
@@ -105,7 +108,12 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
 
     fun show(look: Look) { looks.edit().putString("look", look.name).apply(); _state.update { it.copy(look = look) } }
 
-    fun select(tab: Tab) = _state.update { it.copy(tab = tab) }
+    fun showZones(on: Boolean) { looks.edit().putBoolean("zones", on).apply(); _state.update { it.copy(zones = on) } }
+
+    /** Open the steps for [way], or close them with null. An earlier direction stays until a new one is set. */
+    fun setUp(way: Way?) = _state.update { it.copy(way = way, tracked = null, turn = null, aligned = false) }
+
+    fun useCompass() = _state.update { it.copy(way = null, alignedBy = null, tracked = null, turn = null, aligned = false) }
 
     fun startCalibration() { sensors.motion.reset(); _state.update { it.copy(calibrating = sensors.motion.progress) } }
 
@@ -121,13 +129,9 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     fun lineUp(heading: Double, error: Double) {
         val t = last ?: return
         val yaw = t.gyroYaw ?: return
-        alignedAt = t.seconds
         val difference = tracker.align(heading, yaw, t.seconds, error)
-        _state.update { it.copy(alignedBy = it.tab, alignmentDifference = difference) }
+        _state.update { it.copy(alignedBy = it.way, way = null, alignmentDifference = difference) }
     }
-
-    /** Show the instructions again; the old alignment stays for comparison until it is replaced. */
-    fun again() = _state.update { it.copy(alignedBy = null, tracked = null, turn = null, aligned = false) }
 
     fun pause() {
         sensors.stop(); places.stop(); ticker?.cancel()
@@ -187,8 +191,8 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         val tracked = tracker.update(
             t.copy(compass = t.compass?.let { norm360(it + f.declination) }),
             f, Geo.bearingUncertainty(qibla.distance, place.errorMetres), modelCurrent,
-            // A fresh line-up also beats the compass on the compass tab, until the person asks for the compass.
-            useAlignment = s.alignedBy != null && (s.alignedBy == s.tab || s.tab == Tab.COMPASS && t.seconds - alignedAt <= Quality.HOLD_SECONDS),
+            // Stays in use after it expires, so the app asks for a new one instead of quietly going back to the compass.
+            useAlignment = s.alignedBy != null && s.way == null,
         )
         val turn = tracked.heading?.let { turn(it, qibla.azimuth) }
         _state.value = s.copy(tilt = t.tilt, tracked = tracked, turn = turn, aligned = turn != null && Quality.aligned(tracked.reading, turn))

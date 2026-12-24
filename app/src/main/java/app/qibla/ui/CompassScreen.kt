@@ -5,8 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -21,7 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,8 +48,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.qibla.Look
 import app.qibla.R
-import app.qibla.Tab
 import app.qibla.UiState
+import app.qibla.Way
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.clickable
 import app.qibla.core.Level
 import app.qibla.core.Problem
 import app.qibla.core.Quality
@@ -65,83 +67,108 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
+/** The main screen: the arrow or the map, one instruction and how far to trust it. */
 @Composable
-fun Direction(state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onAgain: () -> Unit, onCalibrate: () -> Unit, modifier: Modifier) {
+fun MainScreen(
+    state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onZones: (Boolean) -> Unit, onPlace: () -> Unit, onMenu: () -> Unit,
+    onWays: () -> Unit, onWay: (Way) -> Unit, onCalibrate: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val reading = state.tracked?.reading
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(state.aligned) { if (state.aligned) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+    // No arrow at all when the direction is meaningless.
+    val turn = state.turn?.takeIf { reading?.problem !in listOf(Problem.NEAR_KAABA, Problem.NOT_FLAT) || reading?.level != Level.BAD }
+    val place = state.place
+    val map = state.look != Look.ARROW
 
-    // The text below must stay on screen, so the picture takes what is left.
-    BoxWithConstraints(modifier) {
-    val picture = (maxHeight - 365.dp).coerceIn(160.dp, 330.dp)
-    Column(
-        Modifier.fillMaxWidth().heightIn(min = maxHeight).verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        // No arrow at all when the direction is meaningless.
-        val turn = state.turn?.takeIf { reading?.problem !in listOf(Problem.NEAR_KAABA, Problem.NOT_FLAT) || reading?.level != Level.BAD }
-        val arrow = when {
-            state.aligned -> colors.primary
-            reading?.level == Level.BAD -> colors.outlineVariant
-            else -> colors.onBackground
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Look.entries.forEach { l ->
-                FilterChip(state.look == l, { onLook(l) }, { Text(stringResource(when (l) { Look.ARROW -> R.string.look_arrow; Look.MAP_2D -> R.string.look_2d; Look.MAP_3D -> R.string.look_3d })) })
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        if (map && place != null && state.mapReady) Box(Modifier.weight(1f).fillMaxWidth()) {
+            val threeD = state.look == Look.MAP_3D
+            QiblaMap(place, areas, facing(state), threeD, Modifier.fillMaxSize(), zone = state.zones, topInset = 72.dp)
+            TopBar(state, onPlace, onMenu, Modifier.padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(colors.surface.copy(alpha = 0.94f)))
+            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                Box(Modifier.weight(1f)) {
+                    if (state.zones) Legend(facing(state)?.trusted != false, Zone.hanafiApplies(state.qibla?.distance ?: 0.0)) { onZones(false) }
+                    else Pill(R.string.legend_show) { onZones(true) }
+                }
+                Pill(if (threeD) R.string.look_2d else R.string.look_3d) { onLook(if (threeD) Look.MAP_2D else Look.MAP_3D) }
+            }
+        } else {
+            TopBar(state, onPlace, onMenu, Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val size = (maxHeight - 250.dp).coerceIn(160.dp, 310.dp)
+                Column(
+                    Modifier.fillMaxWidth().heightIn(min = maxHeight).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                ) {
+                    if (map) Text(stringResource(R.string.map_offline), Modifier.padding(24.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                    else Dial(turn, when {
+                        state.aligned -> colors.primary
+                        reading?.level == Level.BAD -> colors.outlineVariant
+                        else -> colors.onBackground
+                    }, if (state.aligned) colors.primary else colors.outlineVariant, size, reading?.level != Level.BAD)
+                    Spacer(Modifier.height(20.dp))
+                    Guidance(turn, state, false)
+                    Status(state, onWay, onCalibrate)
+                }
             }
         }
-        val place = state.place
-        val f = facing(state)
-        val hanafi = Zone.hanafiApplies(state.qibla?.distance ?: 0.0)
-        // On the dial the zones move with the compass, so a bad reading would put them in the wrong place.
-        val zones = turn != null && reading?.level != Level.BAD
-        when {
-            state.look == Look.ARROW || place == null -> {
-                Dial(turn, arrow, if (state.aligned) colors.primary else colors.outlineVariant, picture + 40.dp, zones, hanafi)
-                if (zones) Legend(true, hanafi)
-            }
-            !state.mapReady -> Text(stringResource(R.string.map_offline), Modifier.padding(24.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
-            else -> {
-                QiblaMap(place, areas, f, state.look == Look.MAP_3D, Modifier.fillMaxWidth().height(picture).clip(RoundedCornerShape(16.dp)))
-                Legend(f?.trusted != false, hanafi)
-                if (f?.trusted == false) Text(stringResource(R.string.facing_untrusted), color = colors.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-            }
+        if (map && place != null && state.mapReady) Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Guidance(turn, state, true)
+            Status(state, onWay, onCalibrate)
         }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Guidance(turn, state.aligned, reading?.level)
-            Spacer(Modifier.heightIn(min = 16.dp))
-            if (state.tracked?.source == Source.ALIGNED) AlignedStatus(state, onAgain) else if (reading != null) {
-                Status(state)
-                if (reading.problem != Problem.NO_COMPASS && (reading.level != Level.GOOD || !state.everCalibrated)) TextButton(onCalibrate) { Text(stringResource(R.string.cal_title)) }
-            }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val button = Modifier.weight(1f).heightIn(min = 52.dp)
+            FilledTonalButton({ onLook(if (map) Look.ARROW else Look.MAP_2D) }, button) { Text(stringResource(if (map) R.string.look_arrow else R.string.tab_map)) }
+            FilledTonalButton(onWays, button) { Text(stringResource(R.string.ways)) }
         }
-
-        state.qibla?.let {
-            Text(
-                // Both numbers together let people compare with another map or compass.
-                stringResource(R.string.qibla_at, it.azimuth.roundToInt() % 360) +
-                    (state.tracked?.heading?.let { h -> " · " + stringResource(R.string.you_face, h.roundToInt() % 360) } ?: "") + "\n" +
-                    stringResource(R.string.north_is_zero, NumberFormat.getIntegerInstance().format((it.distance / 1000).roundToInt())),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(vertical = 8.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
-            )
-        }
-    }
     }
 }
+
+@Composable
+private fun TopBar(state: UiState, onPlace: () -> Unit, onMenu: () -> Unit, modifier: Modifier) {
+    val menu = stringResource(R.string.menu)
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onPlace) { Text(placeText(state), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Spacer(Modifier.weight(1f))
+        TextButton(onMenu, Modifier.semantics { contentDescription = menu }) { Text("⋯", color = MaterialTheme.colorScheme.onBackground, fontSize = 24.sp) }
+    }
+}
+
+@Composable
+private fun Pill(text: Int, onClick: () -> Unit) = Text(
+    stringResource(text), Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
+)
 
 @Composable
 fun placeText(state: UiState): String {
     val p = state.place ?: return ""
     return when (p.kind) {
         PlaceKind.CITY -> p.name.orEmpty()
-        PlaceKind.FIX -> if (p.errorMetres in 1.0..10_000.0) stringResource(R.string.place_fix_error, ceil(p.errorMetres).toInt()) else stringResource(R.string.place_fix)
+        PlaceKind.FIX -> stringResource(R.string.place_fix)
         PlaceKind.PINNED -> stringResource(R.string.place_pinned)
         PlaceKind.SAVED -> stringResource(R.string.place_saved, DateUtils.getRelativeTimeSpanString(p.epochMillis).toString())
     }
+}
+
+/** The exact numbers, for people who want to compare with another map or compass. */
+@Composable
+fun numbers(state: UiState): String {
+    val q = state.qibla ?: return ""
+    val t = state.tracked
+    val lines = mutableListOf(
+        stringResource(R.string.qibla_at, q.azimuth.roundToInt() % 360) + (t?.heading?.let { " · " + stringResource(R.string.you_face, it.roundToInt() % 360) } ?: ""),
+        stringResource(R.string.north_is_zero, NumberFormat.getIntegerInstance().format((q.distance / 1000).roundToInt())),
+    )
+    if (t != null && t.reading.error < 90) lines += stringResource(R.string.num_error, ceil(t.reading.error).toInt())
+    state.place?.takeIf { it.kind == PlaceKind.FIX && it.errorMetres in 1.0..10_000.0 }?.let { lines += stringResource(R.string.place_fix_error, ceil(it.errorMetres).toInt()) }
+    if (t?.source == Source.ALIGNED) {
+        state.alignmentDifference?.let { abs(it).roundToInt() }?.takeIf { it <= 10 }?.let { lines += stringResource(R.string.check_other_near, it) }
+        t.compassDifference?.takeIf { t.compass.level == Level.GOOD }?.let { abs(it).roundToInt() }?.takeIf { it <= 10 }?.let { lines += stringResource(R.string.check_compass_near, it) }
+    }
+    return lines.joinToString("\n")
 }
 
 /** The direction is unclear because of the location: either the Kaaba is close, or the phone has no idea where it is. */
@@ -150,50 +177,42 @@ private fun nearText(state: UiState) = stringResource(if ((state.qibla?.distance
 
 private val Purple = Color(0xFF8250C4)
 private val Blue = Color(0xFF1D6FD1)
+private val Grey = Color(0xFF8A8F8C)
 
-/** What the colours mean, on the dial and on the map. */
-@OptIn(ExperimentalLayoutApi::class)
+/** What the colours on the map mean. */
 @Composable
-private fun Legend(trusted: Boolean, hanafi: Boolean) {
-    @Composable fun item(color: Color, text: Int) = Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).background(color, RoundedCornerShape(3.dp)))
-        Text(stringResource(text), Modifier.padding(start = 5.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+private fun Legend(trusted: Boolean, hanafi: Boolean, onHide: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    @Composable fun item(color: Color, text: Int, modifier: Modifier = Modifier) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(12.dp).background(color, RoundedCornerShape(3.dp)))
+        Text(stringResource(text), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodySmall)
     }
-    FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {
-        item(if (trusted) Blue else Color(0xFF8A8F8C), R.string.legend_you)
-        item(MaterialTheme.colorScheme.primary, R.string.legend_exact)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surface.copy(alpha = 0.95f)).padding(start = 14.dp, top = 10.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        item(Color(0xFF0B6B50), R.string.legend_exact)
         if (hanafi) item(Purple, R.string.legend_hanafi)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            item(if (trusted) Blue else Grey, R.string.legend_you, Modifier.weight(1f))
+            TextButton(onHide) { Text(stringResource(R.string.legend_hide)) }
+        }
     }
 }
 
 @Composable
-private fun Dial(turn: Double?, arrow: Color, ring: Color, size: Dp, zones: Boolean, hanafi: Boolean) {
-    val green = MaterialTheme.colorScheme.primary
+private fun Dial(turn: Double?, arrow: Color, ring: Color, size: Dp, trusted: Boolean) {
     val label = stringResource(R.string.dial)
-    val marker = MaterialTheme.colorScheme.onBackground
     Canvas(Modifier.widthIn(max = size).fillMaxWidth().aspectRatio(1f).padding(12.dp).semantics { contentDescription = label }) {
         val r = this.size.minDimension / 2
         val u = r / 100
         val inner = r - 14 * u
         drawCircle(ring, inner, style = Stroke(2 * u))
         // A beam to the top of the screen: the way you are facing. The same beam is on the map.
-        val blue = Blue
+        val beam = if (trusted) Blue else Grey
         drawArc(
-            Brush.radialGradient(listOf(blue.copy(alpha = 0.45f), blue.copy(alpha = 0.10f)), center, inner),
+            Brush.radialGradient(listOf(beam.copy(alpha = 0.30f), beam.copy(alpha = 0.10f)), center, inner),
             -90f - 25, 50f, true, Offset(center.x - inner, center.y - inner), Size(inner * 2, inner * 2),
         )
-        drawLine(marker, Offset(center.x, center.y - inner - 5 * u), Offset(center.x, center.y - inner + 5 * u), 3 * u)
         if (turn == null) return@Canvas
         rotate(turn.toFloat()) {
-            if (zones) {
-                if (hanafi) {
-                    val z = Zone.HANAFI.toFloat()
-                    val corner = Offset(center.x - inner, center.y - inner)
-                    drawArc(Purple.copy(alpha = 0.10f), -90f - z, 2 * z, true, corner, Size(inner * 2, inner * 2))
-                    drawArc(Purple, -90f - z, 2 * z, false, corner, Size(inner * 2, inner * 2), style = Stroke(5 * u))
-                }
-                drawLine(green, center, Offset(center.x, center.y - inner), 4 * u)
-            }
             kaaba(Offset(center.x, center.y - inner), 15 * u)
             val a = Path().apply {
                 moveTo(center.x, center.y - 62 * u)
@@ -207,38 +226,65 @@ private fun Dial(turn: Double?, arrow: Color, ring: Color, size: Dp, zones: Bool
     }
 }
 
+/** What to do now. A bad reading gives no number to follow. */
 @Composable
-private fun Guidance(turn: Double?, aligned: Boolean, level: Level?) {
+private fun Guidance(turn: Double?, state: UiState, compact: Boolean) {
     val colors = MaterialTheme.colorScheme
-    if (turn == null) return
+    if (turn == null || state.tracked?.reading?.level == Level.BAD) return
     if (abs(turn) <= Quality.ALIGNED) {
-        val text = if (aligned) R.string.facing else R.string.about_facing
-        if (level != Level.BAD) Text(
-            stringResource(text), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            color = if (aligned) colors.primary else colors.onBackground, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+        Text(
+            stringResource(if (state.aligned) R.string.facing else R.string.about_facing), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = if (state.aligned) colors.primary else colors.onBackground, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
         )
         return
     }
-    val tint = if (level == Level.BAD) colors.onSurfaceVariant else colors.onBackground
-    Text(stringResource(if (turn > 0) R.string.turn_right else R.string.turn_left), color = tint, fontSize = 20.sp)
-    Text(stringResource(R.string.degrees, abs(turn).roundToInt()), color = tint, fontSize = 48.sp, fontWeight = FontWeight.SemiBold)
+    val word = stringResource(if (turn > 0) R.string.turn_right else R.string.turn_left)
+    val degrees = stringResource(R.string.degrees, abs(turn).roundToInt())
+    if (compact) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(word, fontSize = 24.sp); Text(degrees, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+    } else {
+        Text(word, fontSize = 22.sp)
+        Text(degrees, fontSize = 56.sp, lineHeight = 62.sp, fontWeight = FontWeight.SemiBold)
+    }
 }
 
+/** One line on how far to trust the direction. A bad reading adds the reason and one way out, and can't be hidden. */
 @Composable
-private fun Status(state: UiState) {
+private fun Status(state: UiState, onWay: (Way) -> Unit, onCalibrate: () -> Unit) {
     val tracked = state.tracked ?: return
     val reading = tracked.reading
     val colors = MaterialTheme.colorScheme
-    val (word, color) = when {
-        tracked.source == Source.HELD -> R.string.reading_held to colors.tertiary
-        reading.level == Level.GOOD -> R.string.reading_good to colors.primary
-        reading.level == Level.FAIR -> R.string.reading_fair to colors.tertiary
-        else -> R.string.reading_bad to colors.error
+    val set = state.alignedBy.takeIf { tracked.source == Source.ALIGNED }
+    val expired = set != null && reading.level == Level.BAD && reading.problem == Problem.NONE
+
+    if (reading.level != Level.BAD) {
+        val word = when {
+            set != null -> stringResource(if (set.sky) R.string.set_by_sky else R.string.set_by_map)
+            tracked.source == Source.HELD -> stringResource(R.string.reading_held)
+            reading.level == Level.GOOD -> stringResource(R.string.reading_good)
+            else -> stringResource(R.string.reading_fair) + stringResource(R.string.comma) + stringResource(R.string.error_about, ceil(reading.error).toInt())
+        }
+        Text(word, Modifier.padding(top = 4.dp), color = if (reading.level == Level.GOOD && tracked.source != Source.HELD) colors.primary else colors.tertiary, textAlign = TextAlign.Center)
+        val other = state.alignmentDifference?.let { abs(it).roundToInt() }
+        val compass = tracked.compassDifference?.takeIf { tracked.compass.level == Level.GOOD }?.let { abs(it).roundToInt() }
+        val warning = when {
+            set == null -> null
+            other != null && other > 10 -> stringResource(R.string.check_other_far, other)
+            compass != null && compass > 150 -> stringResource(R.string.check_backwards)
+            compass != null && compass > 10 -> stringResource(R.string.check_compass_far, compass)
+            else -> null
+        }
+        if (warning != null) { Reason(warning); TextButton({ onWay(set!!) }) { Text(stringResource(R.string.again)) } }
+        if (set == null && reading.problem == Problem.NEEDS_CALIBRATION) TextButton(onCalibrate) { Text(stringResource(R.string.cal_title)) }
+        return
     }
-    val error = if (reading.error < 90) stringResource(R.string.comma) + stringResource(R.string.error_about, ceil(reading.error).toInt()) else ""
-    Text(stringResource(word) + error, color = color, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-    val help = when (reading.problem) {
-        Problem.NONE -> stringResource(R.string.check_clear)
+
+    if (reading.problem != Problem.NOT_FLAT && !expired) Text(
+        stringResource(R.string.reading_bad), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        color = colors.error, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+    )
+    Reason(when (reading.problem) {
+        Problem.NONE -> stringResource(if (expired) R.string.set_expired else R.string.p_interference)
         Problem.NO_COMPASS -> stringResource(R.string.p_no_compass, state.qibla?.azimuth?.roundToInt()?.rem(360) ?: 0)
         Problem.NOT_FLAT -> stringResource(R.string.p_not_flat)
         Problem.INTERFERENCE -> stringResource(R.string.p_interference)
@@ -246,37 +292,16 @@ private fun Status(state: UiState) {
         Problem.FIELD_TOO_WEAK -> stringResource(R.string.p_weak)
         Problem.NEAR_KAABA -> nearText(state)
         Problem.MODEL_EXPIRED -> stringResource(R.string.p_expired)
+    })
+    val way = suggested(state)
+    val action: Pair<Int, () -> Unit>? = when {
+        expired -> R.string.again to { onWay(set!!) }
+        reading.problem == Problem.NEEDS_CALIBRATION -> R.string.cal_title to onCalibrate
+        reading.problem == Problem.NOT_FLAT || reading.problem == Problem.NEAR_KAABA || way == null -> null
+        else -> when (way) { Way.SUN -> R.string.use_sun; Way.MOON -> R.string.use_moon; else -> R.string.cal_use_map } to { onWay(way) }
     }
-    Text(help, Modifier.padding(top = 4.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+    if (action != null) Button(action.second, Modifier.padding(top = 12.dp).heightIn(min = 52.dp)) { Text(stringResource(action.first)) }
 }
 
-/** Status for a direction set by the sun, moon or map, with the compass as a double check. */
 @Composable
-private fun AlignedStatus(state: UiState, onAgain: () -> Unit) {
-    val tracked = state.tracked ?: return
-    val colors = MaterialTheme.colorScheme
-    val reading = tracked.reading
-    val expired = reading.level == Level.BAD && reading.problem == Problem.NONE
-    val title = when {
-        reading.problem == Problem.NOT_FLAT -> stringResource(R.string.p_not_flat)
-        reading.problem == Problem.NEAR_KAABA -> nearText(state)
-        expired -> stringResource(R.string.set_expired)
-        else -> stringResource(if (state.alignedBy == Tab.MAP) R.string.set_by_map else R.string.set_by_sky) + stringResource(R.string.comma) +
-            stringResource(R.string.error_about, ceil(reading.error).toInt())
-    }
-    Text(title, color = if (reading.level == Level.GOOD) colors.primary else colors.tertiary, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-    val other = state.alignmentDifference?.let { abs(it).roundToInt() }
-    val compass = tracked.compassDifference?.let { abs(it).roundToInt() }
-    val check = when {
-        expired || reading.level == Level.BAD -> null
-        other != null && other > 10 -> stringResource(R.string.check_other_far, other)
-        other != null -> stringResource(R.string.check_other_near, other)
-        compass == null -> null
-        tracked.compass.level != Level.GOOD -> stringResource(R.string.check_compass_bad)
-        compass <= 10 -> stringResource(R.string.check_compass_near, compass)
-        compass > 150 -> stringResource(R.string.check_backwards)
-        else -> stringResource(R.string.check_compass_far, compass)
-    }
-    if (check != null) Text(check, Modifier.padding(top = 4.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
-    TextButton(onAgain) { Text(stringResource(if (state.tab == Tab.COMPASS) R.string.use_compass else R.string.again)) }
-}
+private fun Reason(text: String) = Text(text, Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)

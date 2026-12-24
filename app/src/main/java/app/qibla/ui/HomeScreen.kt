@@ -1,105 +1,125 @@
 package app.qibla.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.material3.FilterChip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import app.qibla.Look
 import app.qibla.R
-import app.qibla.Tab
 import app.qibla.UiState
+import app.qibla.Way
 import app.qibla.core.LatLon
 import app.qibla.core.MapLine
-import app.qibla.core.Method
 import app.qibla.core.SkyTarget
 import app.qibla.core.Why
 import app.qibla.core.turn
 import app.qibla.map.MapAreas
 
 @Composable
-fun HomeScreen(
-    state: UiState, areas: MapAreas, onChangePlace: () -> Unit, onTab: (Tab) -> Unit, onLook: (Look) -> Unit, onGuide: () -> Unit,
-    onAreasChanged: () -> Unit, onSky: (SkyTarget) -> Unit, onMap: (MapLine) -> Unit, onAgain: () -> Unit, onSpot: (LatLon) -> Unit, onLocate: () -> Unit, onCalibrate: () -> Unit,
+fun Header(title: Int, onBack: () -> Unit) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+    TextButton(onBack) { Text(stringResource(R.string.back)) }
+}
+
+@Composable
+private fun Item(title: Int, text: String?, best: Boolean = false, faint: Boolean = false, onClick: (() -> Unit)?) = Column(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (best) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(16.dp).alpha(if (faint) 0.6f else 1f),
 ) {
-    val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(placeText(state), Modifier.weight(1f), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            TextButton(onChangePlace) { Text(stringResource(R.string.change)) }
-        }
-        val body = Modifier.weight(1f).fillMaxWidth()
-        when {
-            state.tab == Tab.COMPASS || state.alignedBy == state.tab -> Direction(state, areas, onLook, onAgain, onCalibrate, body)
-            state.tab == Tab.SKY -> SkyAligner(state, onSky, body)
-            else -> MapAligner(state, areas, onAreasChanged, onMap, onSpot, onLocate, body)
-        }
-        val tip = state.advice?.let { a ->
-            when (a.why) {
-                Why.SUN_UP -> R.string.tip_sun
-                Why.MOON_UP -> R.string.tip_moon
-                Why.MAP_READY -> R.string.tip_map
-                Why.COMPASS_GOOD, Why.MOVE_AWAY -> null
+    Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    if (text != null) Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** The way the app suggests instead of the compass, if any. */
+fun suggested(state: UiState): Way? = when (state.advice?.why) {
+    Why.SUN_UP -> Way.SUN
+    Why.MOON_UP -> Way.MOON
+    Why.MAP_READY -> Way.ROOM
+    else -> null
+}
+
+/** Every way to find the qibla, the best one for now first. */
+@Composable
+fun WaysScreen(state: UiState, onWay: (Way) -> Unit, onCompass: () -> Unit, onBack: () -> Unit) {
+    val best = suggested(state)
+    val compassBest = state.advice?.why == Why.COMPASS_GOOD
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Header(R.string.ways, onBack)
+        val ways = listOf(null, Way.ROOM, Way.STREET, Way.SUN, Way.MOON)
+        ways.sortedByDescending { if (it == null) compassBest else it == best }.forEach { w ->
+            val usable = when (w) { null -> true; Way.SUN -> state.sun != null; Way.MOON -> state.moon != null; else -> state.mapReady }
+            val text = when (w) {
+                null -> R.string.way_compass
+                Way.SUN -> if (usable) R.string.way_sun else R.string.way_sun_no
+                Way.MOON -> if (usable) R.string.way_moon else R.string.way_moon_no
+                Way.ROOM -> if (usable) R.string.way_room else R.string.guide_map_offline
+                else -> if (usable) R.string.way_street else R.string.guide_map_offline
             }
+            val top = if (w == null) compassBest else w == best
+            Item(
+                when (w) { null -> R.string.tab_compass; Way.SUN -> R.string.guide_sky_title; Way.MOON -> R.string.guide_moon_title; Way.ROOM -> R.string.way_room_title; else -> R.string.way_street_title },
+                (if (top) stringResource(R.string.best_now) + " " else "") + stringResource(text), top, !usable,
+            ) { if (w == null) onCompass() else onWay(w) }
         }
-        if (state.tab == Tab.COMPASS && tip != null) Text(
-            stringResource(tip), Modifier.fillMaxWidth().padding(vertical = 4.dp), color = colors.primary, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
-        )
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Tab.entries.forEachIndexed { i, t ->
-                SegmentedButton(state.tab == t, { onTab(t) }, SegmentedButtonDefaults.itemShape(i, Tab.entries.size), icon = {}) {
-                    Text(stringResource(when (t) { Tab.COMPASS -> R.string.tab_compass; Tab.SKY -> R.string.tab_sky; Tab.MAP -> R.string.tab_map }), maxLines = 1)
-                }
-            }
-        }
-        TextButton(onGuide, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.which)) }
     }
 }
 
 @Composable
-private fun SkyAligner(state: UiState, onLinedUp: (SkyTarget) -> Unit, modifier: Modifier) {
+fun MenuScreen(state: UiState, areas: MapAreas, onPlace: () -> Unit, onCalibrate: () -> Unit, onGuide: () -> Unit, onLanguage: () -> Unit, onAreasChanged: () -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Header(R.string.menu, onBack)
+        Item(R.string.location_title, placeText(state), onClick = onPlace)
+        Item(R.string.cal_title, stringResource(R.string.menu_compass), onClick = onCalibrate)
+        Item(R.string.which, stringResource(R.string.menu_guide), onClick = onGuide)
+        Item(R.string.menu_language, stringResource(R.string.other_language), onClick = onLanguage)
+        Item(R.string.menu_numbers, numbers(state), onClick = null)
+        state.place?.let { p ->
+            Item(R.string.menu_offline, null, onClick = null)
+            Column(Modifier.padding(horizontal = 16.dp)) { SaveRow(areas, p.at, onAreasChanged) }
+        }
+    }
+}
+
+/** The steps for one way of setting the direction. */
+@Composable
+fun WayScreen(state: UiState, way: Way, areas: MapAreas, onWay: (Way) -> Unit, onSky: (SkyTarget) -> Unit, onMap: (MapLine) -> Unit, onSpot: (LatLon) -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 8.dp)) {
+        Header(when (way) { Way.SUN -> R.string.guide_sky_title; Way.MOON -> R.string.guide_moon_title; Way.ROOM -> R.string.way_room_title; else -> R.string.way_street_title }, onBack)
+        val body = Modifier.weight(1f).fillMaxWidth()
+        if (way.sky) SkyAligner(state, way == Way.SUN, onSky, body) else MapAligner(state, areas, way, onWay, onMap, onSpot, body)
+    }
+}
+
+@Composable
+private fun SkyAligner(state: UiState, sun: Boolean, onLinedUp: (SkyTarget) -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    // Start with the one that works now; the person can look at the other.
-    var chosen by rememberSaveable { mutableStateOf<Method?>(null) }
-    val method = chosen ?: if (state.sun == null && state.moon != null) Method.MOON else Method.SUN
-    val sun = method == Method.SUN
     val target = if (sun) state.sun else state.moon
     Column(modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(sun, { chosen = Method.SUN }, { Text(stringResource(R.string.guide_sky_title)) })
-            FilterChip(!sun, { chosen = Method.MOON }, { Text(stringResource(R.string.guide_moon_title)) })
-        }
-        Text(
-            stringResource(if (sun) { if (target != null) R.string.sun_now else R.string.sun_not_now } else if (target != null) R.string.moon_now else R.string.moon_not_now),
-            color = if (target != null) colors.primary else colors.error, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
-        )
-        Text(stringResource(if (sun) R.string.sun_title else R.string.moon_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        if (target == null) Text(stringResource(if (sun) R.string.sun_not_now else R.string.moon_not_now), color = colors.error, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
         GuideClip(if (sun) Clip.SHADOW else Clip.MOON, 170.dp)
-        Text(stringResource(if (sun) R.string.sun_steps else R.string.moon_steps), Modifier.fillMaxWidth(), color = colors.onSurfaceVariant)
+        Text(stringResource(if (sun) R.string.sun_steps else R.string.moon_steps), Modifier.fillMaxWidth())
         if (sun) Text(stringResource(R.string.sun_safety), color = colors.error, fontWeight = FontWeight.Medium)
         if (target != null) {
             if (state.hasGyroscope) LineUpButton(state) { onLinedUp(target) }
@@ -109,13 +129,10 @@ private fun SkyAligner(state: UiState, onLinedUp: (SkyTarget) -> Unit, modifier:
 }
 
 @Composable
-fun GuideScreen(onCalibrate: () -> Unit, onBack: () -> Unit) {
+fun GuideScreen(onCalibrate: () -> Unit, onSources: () -> Unit, onBack: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.which), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onBack) { Text(stringResource(R.string.back)) }
-        }
+        Header(R.string.which, onBack)
         Text(stringResource(R.string.guide_intro), color = colors.onSurfaceVariant)
         @Composable fun section(title: Int, offline: Int, body: Int, clip: Clip? = null, calibration: Boolean? = false) {
             Text(stringResource(title), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -134,6 +151,37 @@ fun GuideScreen(onCalibrate: () -> Unit, onBack: () -> Unit) {
         section(R.string.guide_check_title, R.string.guide_offline, R.string.guide_check, calibration = null)
         Text(stringResource(R.string.zone_title), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text(stringResource(R.string.zone_body))
+        TextButton(onSources) { Text(stringResource(R.string.src_open)) }
         Text(stringResource(R.string.guide_limits), Modifier.padding(vertical = 16.dp), color = colors.onSurfaceVariant)
+    }
+}
+
+/** Where the limits on the map come from. Readable offline; only the links need internet. */
+@Composable
+fun SourcesScreen(onBack: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val links = LocalUriHandler.current
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Header(R.string.src_title, onBack)
+        Text(stringResource(R.string.src_intro))
+        @Composable fun heading(text: Int) = Text(stringResource(text), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        @Composable fun source(name: Int, says: Int, url: String) = Column(
+            // A phone without a browser can't open links; the text is still there.
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { runCatching { links.openUri(url) } }.padding(vertical = 8.dp),
+        ) {
+            Text(stringResource(name), color = colors.primary, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline)
+            Text(stringResource(says), style = MaterialTheme.typography.bodyMedium)
+        }
+        heading(R.string.src_hanafi)
+        Text(stringResource(R.string.src_hanafi_body))
+        source(R.string.src_azaadville, R.string.src_azaadville_says, "https://islamqa.org/hanafi/darulifta-azaadville/164827/deviation-from-the-direction-of-qiblah/")
+        source(R.string.src_askimam, R.string.src_askimam_says, "https://islamqa.org/hanafi/askimam/2900")
+        source(R.string.src_muftionline, R.string.src_muftionline_says, "https://islamqa.org/hanafi/muftionline/91111")
+        source(R.string.src_seekers_h, R.string.src_seekers_h_says, "https://seekersguidance.org/answers/hanafi-fiqh/qibla-direction-prayer-validity/")
+        heading(R.string.src_shafii)
+        Text(stringResource(R.string.src_shafii_body))
+        source(R.string.src_shafiifiqh, R.string.src_shafiifiqh_says, "https://islamqa.org/shafii/shafiifiqh/30150/qiblah-in-anadaman/")
+        source(R.string.src_seekers_s, R.string.src_seekers_s_says, "https://seekersguidance.org/answers/shafii-fiqh/can-i-face-the-qiblas-general-direction/")
+        Text(stringResource(R.string.src_note), Modifier.padding(vertical = 16.dp), color = colors.onSurfaceVariant)
     }
 }
