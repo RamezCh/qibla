@@ -179,4 +179,7 @@
     <string name="tour_ways_body">قد تشوّش المعادن والأجهزة الإلكترونية على البوصلة، وينبّهك التطبيق عندما يلاحظ ذلك. اضغط «طرق أخرى» لاستخدام جدار أو شارع أو الشمس أو القمر بدلًا منها.</string>
     <string name="tour_map">شاهدها على الخريطة</string>
     <string name="tour_map_body">الخط الأخضر يقود إلى القبلة، والشعاع الأزرق يبيّن اتجاهك.\n\nلرؤية هذه الخطوات مرة أخرى، اضغط ⋯ في الأعلى.</string>
+    <string name="lic_title">التراخيص</string>
+    <string name="lic_data">الخريطة: \u200EOpenFreeMap © OpenMapTiles\u200E. البيانات من مساهمي \u200E© OpenStreetMap\u200E بموجب رخصة قاعدة البيانات المفتوحة (openstreetmap.org/copyright).\n\nالمدن: GeoNames (geonames.org)، برخصة CC BY 4.0، وقد اختُصرت لهذا التطبيق.\n\nالشمال المغناطيسي: النموذج المغناطيسي العالمي 2025 من NOAA وهيئة المسح الجيولوجي البريطانية، ملكية عامة.</string>
+    <string name="lic_libraries">يستخدم التطبيق هذه البرمجيات المفتوحة المصدر. اضغط على الاسم لقراءة الترخيص.</string>
 </resources>

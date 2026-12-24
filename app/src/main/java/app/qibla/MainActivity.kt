@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.qibla.ui.CalibrateScreen
 import app.qibla.ui.GuideScreen
+import app.qibla.ui.LicencesScreen
 import app.qibla.ui.LocationScreen
 import app.qibla.ui.MainScreen
 import app.qibla.ui.MenuScreen
@@ -42,7 +43,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             QiblaTheme {
                 val state by model.state.collectAsStateWithLifecycle()
-                // Open pages, the last one on top: m menu, w other ways, l location, g guide, s sources, c compass set-up, t introduction.
+                // Open pages, the last one on top: m menu, w other ways, l location, g guide, s sources, c compass set-up, t introduction, n licences.
                 var pages by rememberSaveable { mutableStateOf("") }
                 val top = pages.lastOrNull()
                 fun open(page: Char) { pages += page }
@@ -67,8 +68,9 @@ class MainActivity : ComponentActivity() {
                     top == 't' || top == null && state.way == null && !state.toured -> TourScreen { model.toured(); pages = pages.removeSuffix("t") }
                     top == 'c' -> CalibrateScreen(state, onRestart = model::startCalibration, onMap = { model.endCalibration(); way(Way.ROOM) }, onBack = back)
                     top == 'g' -> GuideScreen(onCalibrate = { open('c') }, onSources = { open('s') }, onBack = back)
+                    top == 'n' -> LicencesScreen(back)
                     top == 's' -> SourcesScreen(back)
-                    top == 'm' -> MenuScreen(state, model.areas, { open('l') }, { open('c') }, { open('g') }, { open('t') }, language, model::refresh, back)
+                    top == 'm' -> MenuScreen(state, model.areas, { open('l') }, { open('c') }, { open('g') }, { open('t') }, { open('n') }, language, model::refresh, back)
                     top == 'w' -> WaysScreen(state, ::way, onCompass = { pages = ""; model.useCompass() }, onBack = back)
                     way != null -> WayScreen(
                         state, way, model.areas, model::setUp, onSky = { model.lineUp(it.heading, it.error) }, onMap = { model.lineUp(it.bearing, it.error) },

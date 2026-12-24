@@ -179,4 +179,7 @@
     <string name="tour_ways_body">Metal and electronics can disturb the compass, and the app warns you when it notices. Tap “Other ways” to use a wall, a street, the sun or the moon instead.</string>
     <string name="tour_map">See it on the map</string>
     <string name="tour_map_body">The green line leads to the qibla. The blue beam shows where you are facing.\n\nTo see these steps again, tap ⋯ at the top.</string>
+    <string name="lic_title">Licences</string>
+    <string name="lic_data">Map: OpenFreeMap © OpenMapTiles. Data from © OpenStreetMap contributors, under the Open Database Licence (openstreetmap.org/copyright).\n\nCities: GeoNames (geonames.org), CC BY 4.0. Shortened for this app.\n\nMagnetic north: World Magnetic Model 2025, by NOAA and the British Geological Survey, public domain.</string>
+    <string name="lic_libraries">The app uses this open-source software. Tap a name to read its licence.</string>
 </resources>
