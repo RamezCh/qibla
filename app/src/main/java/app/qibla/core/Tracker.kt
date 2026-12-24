@@ -39,6 +39,9 @@ class Tracker {
     /** Forget everything learned, for example after the sensors were off. */
     fun reset() { learned = null; aligned = null; disputed = false }
 
+    /** Calibrating may move the compass, so what was learned before no longer counts as a check on it. */
+    fun forgetCompass() { learned = null; disputed = false }
+
     fun clearAlignment() { aligned = null }
 
     fun update(t: Tick, field: MagneticField, bearingError: Double, modelCurrent: Boolean, useAlignment: Boolean = true): Tracked {

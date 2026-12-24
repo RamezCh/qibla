@@ -8,6 +8,7 @@ import android.hardware.SensorManager
 import app.qibla.core.CompassSample
 import app.qibla.core.DEG
 import app.qibla.core.Inertial
+import app.qibla.core.Motion
 import app.qibla.core.Tick
 import app.qibla.core.norm360
 import app.qibla.core.turn
@@ -28,6 +29,7 @@ class HeadingSensors(context: Context, private val onTick: (Tick) -> Unit) : Sen
     private val r = FloatArray(9)
     private val angles = FloatArray(3)
     private var inertial = Inertial()
+    val motion = Motion()
     private var calibrated = true
 
     fun start() {
@@ -50,8 +52,8 @@ class HeadingSensors(context: Context, private val onTick: (Tick) -> Unit) : Sen
                 inertial.onAccel(t, v())
                 if (!hasCompass) onTick(Tick(t, null, inertial.yaw, null, inertial.tilt ?: 0.0, inertial.settled))
             }
-            Sensor.TYPE_GYROSCOPE_UNCALIBRATED -> inertial.onGyro(t, v(), v(3))
-            Sensor.TYPE_GYROSCOPE -> inertial.onGyro(t, v())
+            Sensor.TYPE_GYROSCOPE_UNCALIBRATED -> { inertial.onGyro(t, v(), v(3)); motion.onGyro(t, v()) }
+            Sensor.TYPE_GYROSCOPE -> { inertial.onGyro(t, v()); motion.onGyro(t, v()) }
             Sensor.TYPE_MAGNETIC_FIELD -> inertial.onMag(t, v())
             Sensor.TYPE_ROTATION_VECTOR -> onRotation(t, e.values)
         }

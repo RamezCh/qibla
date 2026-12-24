@@ -26,12 +26,17 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
-enum class Clip { COMPASS, SHADOW, MOON, STREET, ROOM, CARRY }
+enum class Clip { COMPASS, SHADOW, MOON, STREET, ROOM, CARRY, TURN, TIP, ROLL }
 
 /** Short looping drawings, seen from above. They need no video files, so they work offline and in every language. */
 @Composable
@@ -79,6 +84,9 @@ fun GuideClip(clip: Clip, height: Dp = 200.dp) {
                 phone(Offset(x, (66 - 24 * up) * u), 70f * (1 - step(0.05f, 0.35f)), phone, u)
                 if (done > 0) arrow(Offset(x, 10 * u), 0f, 9 * u, orange.copy(alpha = done), u)
             }
+            Clip.TURN -> phone(center, 80f * sin(time * 4 * PI.toFloat()), ink, u * 1.4f)
+            Clip.TIP -> scale(1f, 0.15f + 0.85f * abs(cos(time * 4 * PI.toFloat())), center) { phone(center, 0f, ink, u * 1.4f) }
+            Clip.ROLL -> scale(cos(time * 4 * PI.toFloat()).let { if (abs(it) < 0.06f) 0.06f else it }, 1f, center) { phone(center, 0f, ink, u * 1.4f) }
             Clip.CARRY -> {
                 // Lined up outside on the left, then carried through the door. The qibla arrow keeps its direction.
                 drawRoundRect(soft, Offset(x + 2 * u, 8 * u), Size(70 * u, 84 * u), CornerRadius(2 * u), style = Stroke(3 * u))

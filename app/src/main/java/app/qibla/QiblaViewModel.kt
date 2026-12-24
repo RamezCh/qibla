@@ -49,7 +49,11 @@ data class UiState(
     val alignedBy: Tab? = null,
     /** How far the last alignment was from the one before it. */
     val alignmentDifference: Double? = null,
-    val sky: SkyTarget? = null,
+    val sun: SkyTarget? = null,
+    val moon: SkyTarget? = null,
+    /** Progress of the three calibration movements while that screen is open. */
+    val calibrating: List<Float>? = null,
+    val everCalibrated: Boolean = false,
     val advice: Advice? = null,
     val mapReady: Boolean = false,
     val hasGyroscope: Boolean = true,
@@ -74,7 +78,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
 
     private val looks = app.getSharedPreferences("look", Application.MODE_PRIVATE)
 
-    private val _state = MutableStateFlow(UiState(look = Look.entries.firstOrNull { it.name == looks.getString("look", null) } ?: Look.ARROW, locationAllowed = places.allowed(), hasGyroscope = sensors.hasGyroscope))
+    private val _state = MutableStateFlow(UiState(everCalibrated = looks.getBoolean("calibrated", false), look = Look.entries.firstOrNull { it.name == looks.getString("look", null) } ?: Look.ARROW, locationAllowed = places.allowed(), hasGyroscope = sensors.hasGyroscope))
     val state: StateFlow<UiState> = _state
 
     init { places.remembered()?.let(::setPlace) }
@@ -96,12 +100,22 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         val advice = Recommend.advise(Conditions(
             s.tracked?.compass?.level ?: Level.BAD, sun.altitude, moon.altitude, Sky.moonIllumination(now), ready, place.kind == PlaceKind.PINNED || place.kind == PlaceKind.FIX && place.errorMetres < 100,
         ))
-        _state.update { it.copy(sky = SkyTargets.now(place.at, now), advice = advice, mapReady = ready) }
+        _state.update { it.copy(sun = SkyTargets.sun(place.at, now), moon = SkyTargets.moon(place.at, now), advice = advice, mapReady = ready) }
     }
 
     fun show(look: Look) { looks.edit().putString("look", look.name).apply(); _state.update { it.copy(look = look) } }
 
     fun select(tab: Tab) = _state.update { it.copy(tab = tab) }
+
+    fun startCalibration() { sensors.motion.reset(); _state.update { it.copy(calibrating = sensors.motion.progress) } }
+
+    fun endCalibration() {
+        if (sensors.motion.done || !sensors.hasGyroscope) {
+            looks.edit().putBoolean("calibrated", true).apply()
+            _state.update { it.copy(everCalibrated = true) }
+        }
+        _state.update { it.copy(calibrating = null) }
+    }
 
     /** The phone now points at [heading]. */
     fun lineUp(heading: Double, error: Double) {
@@ -162,7 +176,12 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     private fun onSensor(t: Tick) {
         last = t
         val f = field ?: return
-        val s = _state.value
+        var s = _state.value
+        if (s.calibrating != null) {
+            // Until the movements are finished the compass is still changing.
+            if (s.calibrating.any { it < 1f }) tracker.forgetCompass()
+            s = s.copy(calibrating = sensors.motion.progress)
+        }
         val place = s.place ?: return
         val qibla = s.qibla ?: return
         val tracked = tracker.update(

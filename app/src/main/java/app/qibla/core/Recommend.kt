@@ -42,9 +42,16 @@ data class SkyTarget(val method: Method, val heading: Double, val altitude: Doub
 
 object SkyTargets {
     /** The sun's shadow by day (never the sun itself), the moon at night, or null when neither is usable. */
-    fun now(at: LatLon, epochMillis: Long): SkyTarget? {
+    fun now(at: LatLon, epochMillis: Long): SkyTarget? = sun(at, epochMillis) ?: moon(at, epochMillis)
+
+    fun sun(at: LatLon, epochMillis: Long): SkyTarget? {
         val sun = Sky.sun(at, epochMillis)
         if (Recommend.sunUsable(sun.altitude)) return SkyTarget(Method.SUN, norm360(sun.azimuth + 180), sun.altitude, aim(3.0, sun.altitude))
+        return null
+    }
+
+    fun moon(at: LatLon, epochMillis: Long): SkyTarget? {
+        val sun = Sky.sun(at, epochMillis)
         val moon = Sky.moon(at, epochMillis)
         if (Recommend.moonUsable(moon.altitude, Sky.moonIllumination(epochMillis), sun.altitude))
             return SkyTarget(Method.MOON, moon.azimuth, moon.altitude, aim(4.0, moon.altitude))

@@ -58,7 +58,7 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 @Composable
-fun Direction(state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onAgain: () -> Unit, modifier: Modifier) {
+fun Direction(state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onAgain: () -> Unit, onCalibrate: () -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val reading = state.tracked?.reading
     val haptics = LocalHapticFeedback.current
@@ -98,7 +98,10 @@ fun Direction(state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onAgain: 
         Column(Modifier.heightIn(min = 170.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Guidance(turn, state.aligned, reading?.level)
             Spacer(Modifier.heightIn(min = 16.dp))
-            if (state.tracked?.source == Source.ALIGNED) AlignedStatus(state, onAgain) else if (reading != null) Status(state)
+            if (state.tracked?.source == Source.ALIGNED) AlignedStatus(state, onAgain) else if (reading != null) {
+                Status(state)
+                if (reading.problem != Problem.NO_COMPASS && (reading.level != Level.GOOD || !state.everCalibrated)) TextButton(onCalibrate) { Text(stringResource(R.string.cal_title)) }
+            }
         }
 
         state.qibla?.let {
