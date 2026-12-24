@@ -87,9 +87,10 @@ fun WaysScreen(state: UiState, onWay: (Way) -> Unit, onCompass: () -> Unit, onBa
 }
 
 @Composable
-fun MenuScreen(state: UiState, areas: MapAreas, onPlace: () -> Unit, onCalibrate: () -> Unit, onGuide: () -> Unit, onLanguage: () -> Unit, onAreasChanged: () -> Unit, onBack: () -> Unit) {
+fun MenuScreen(state: UiState, areas: MapAreas, onPlace: () -> Unit, onCalibrate: () -> Unit, onGuide: () -> Unit, onTour: () -> Unit, onLanguage: () -> Unit, onAreasChanged: () -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Header(R.string.menu, onBack)
+        Item(R.string.tour_title, stringResource(R.string.menu_tour), onClick = onTour)
         Item(R.string.location_title, placeText(state), onClick = onPlace)
         Item(R.string.cal_title, stringResource(R.string.menu_compass), onClick = onCalibrate)
         Item(R.string.which, stringResource(R.string.menu_guide), onClick = onGuide)

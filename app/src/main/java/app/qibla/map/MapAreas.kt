@@ -17,6 +17,7 @@ import okhttp3.OkHttpClient
 import org.json.JSONArray
 import org.json.JSONObject
 import org.maplibre.android.MapLibre
+import org.maplibre.android.log.Logger
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.Style
 import org.maplibre.android.module.http.HttpRequestUtil
@@ -48,6 +49,13 @@ class MapAreas(private val context: Context) {
         HttpRequestUtil.setOkHttpClient(OkHttpClient.Builder().addInterceptor {
             it.proceed(it.request().newBuilder().header("User-Agent", USER_AGENT).build())
         }.build())
+        Logger.setVerbosity(Logger.NONE) // map addresses show where the person is looking
+        forgetViewed()
+    }
+
+    /** Delete the map pieces kept from looking around. Areas saved on purpose stay. */
+    fun forgetViewed() {
+        if (_saving.value !is Saving.Running) OfflineManager.getInstance(context).clearAmbientCache(null)
     }
 
     fun areas(): List<Area> = store.all.mapNotNull { (id, v) ->
@@ -118,7 +126,6 @@ class MapAreas(private val context: Context) {
                         } else if (status.isComplete) {
                             main.removeCallbacks(timeout)
                             r.setDownloadState(OfflineRegion.STATE_INACTIVE); r.setObserver(null)
-                            android.util.Log.i("MapAreas", "saved ${status.completedTileCount} tiles, ${status.completedResourceCount} files, ${status.completedResourceSize} bytes")
                             store.edit().putString(id, "${at.lat},${at.lon}").apply()
                             _saving.value = Saving.Idle; done()
                         } else {
@@ -176,7 +183,7 @@ class MapAreas(private val context: Context) {
 
     companion object {
         const val STYLE = "https://tiles.openfreemap.org/styles/positron"
-        private const val USER_AGENT = "QiblaApp/0.7 (Android; app.qibla)"
+        private const val USER_AGENT = "QiblaApp/0.8 (Android; app.qibla)"
         private const val HALF_SIZE = 5_000.0
         // OpenFreeMap's limits for one offline download.
         private const val MAX_BYTES = 50_000_000L

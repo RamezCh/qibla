@@ -24,6 +24,7 @@ import app.qibla.ui.MainScreen
 import app.qibla.ui.MenuScreen
 import app.qibla.ui.QiblaTheme
 import app.qibla.ui.SourcesScreen
+import app.qibla.ui.TourScreen
 import app.qibla.ui.WayScreen
 import app.qibla.ui.WaysScreen
 import app.qibla.ui.WelcomeScreen
@@ -41,7 +42,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             QiblaTheme {
                 val state by model.state.collectAsStateWithLifecycle()
-                // Open pages, the last one on top: m menu, w other ways, l location, g guide, s sources, c compass set-up.
+                // Open pages, the last one on top: m menu, w other ways, l location, g guide, s sources, c compass set-up, t introduction.
                 var pages by rememberSaveable { mutableStateOf("") }
                 val top = pages.lastOrNull()
                 fun open(page: Char) { pages += page }
@@ -57,15 +58,17 @@ class MainActivity : ComponentActivity() {
                 }
                 val language = { Language.toggle(this) }
                 LaunchedEffect(top) { if (top == 'c') model.startCalibration() }
-                BackHandler(top != null || state.way != null) { if (top != null) back() else model.setUp(null) }
+                // Leaving with Back closes the app for real, so nothing about the location stays in memory.
+                BackHandler { if (top != null) back() else if (state.way != null) model.setUp(null) else finish() }
                 val way = state.way
                 when {
                     top == 'l' -> LocationScreen(model.places, onLocate = locate, onBack = back, onLanguage = language) { model.choose(it); pages = "" }
                     state.place == null -> WelcomeScreen(state.locationAllowed, onLocate = locate, onCity = { open('l') }, onLanguage = language)
+                    top == 't' || top == null && state.way == null && !state.toured -> TourScreen { model.toured(); pages = pages.removeSuffix("t") }
                     top == 'c' -> CalibrateScreen(state, onRestart = model::startCalibration, onMap = { model.endCalibration(); way(Way.ROOM) }, onBack = back)
                     top == 'g' -> GuideScreen(onCalibrate = { open('c') }, onSources = { open('s') }, onBack = back)
                     top == 's' -> SourcesScreen(back)
-                    top == 'm' -> MenuScreen(state, model.areas, { open('l') }, { open('c') }, { open('g') }, language, model::refresh, back)
+                    top == 'm' -> MenuScreen(state, model.areas, { open('l') }, { open('c') }, { open('g') }, { open('t') }, language, model::refresh, back)
                     top == 'w' -> WaysScreen(state, ::way, onCompass = { pages = ""; model.useCompass() }, onBack = back)
                     way != null -> WayScreen(
                         state, way, model.areas, model::setUp, onSky = { model.lineUp(it.heading, it.error) }, onMap = { model.lineUp(it.bearing, it.error) },
@@ -78,5 +81,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onResume() { super.onResume(); model.resume() }
+    override fun onStop() { model.areas.forgetViewed(); super.onStop() }
     override fun onPause() { model.pause(); super.onPause() }
 }

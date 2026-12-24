@@ -41,13 +41,14 @@ fun plain(s: String): String =
         // Arabic spellings that people mix.
         .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي').replace("ـ", "")
 
-/** Location from the phone itself (GPS works without internet), the last saved one, or a chosen city. */
+/** Location from the phone itself (GPS works without internet) or a chosen city. It is kept in memory only, never written to storage. */
 class Places(private val context: Context) {
     private val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-    private val store = context.getSharedPreferences("place", Context.MODE_PRIVATE)
     private var listener: LocationListener? = null
-    private val steady = SteadyPlace()
+    private var steady = SteadyPlace()
     private val heard = mutableMapOf<Int, Double>()
+
+    init { context.deleteSharedPreferences("place") } // versions up to 0.7 stored the last location
 
     /** Satellite time minus the phone's clock. The sun and moon positions depend on the time. */
     var clockOffsetMillis = 0L
@@ -63,19 +64,9 @@ class Places(private val context: Context) {
     fun allowed() = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
         .any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
-    fun remembered(): Place? {
-        if (!store.contains("lat")) return null
-        val city = store.getString("name", null)
-        return Place(
-            LatLon(Double.fromBits(store.getLong("lat", 0)), Double.fromBits(store.getLong("lon", 0))),
-            store.getFloat("error", 0f).toDouble(), if (city != null) PlaceKind.CITY else PlaceKind.SAVED,
-            store.getLong("time", 0), city,
-        )
-    }
+    fun choose(city: City) = Place(city.at, CITY_ERROR, PlaceKind.CITY, System.currentTimeMillis(), city.name)
 
-    fun choose(city: City) = Place(city.at, CITY_ERROR, PlaceKind.CITY, System.currentTimeMillis(), city.name).also(::save)
-
-    fun forgetCity() { if (store.contains("name")) store.edit().clear().apply() }
+    fun forget() { steady = SteadyPlace(); heard.clear() }
 
     @SuppressLint("MissingPermission")
     fun start(onPlace: (Place) -> Unit) {
@@ -94,7 +85,7 @@ class Places(private val context: Context) {
             if (heard.any { (r, s) -> r < rank && seconds - s < 30 }) return
             val f = steady.offer(Fix(LatLon(l.latitude, l.longitude), l.accuracy.toDouble(), seconds))
             val kind = if (System.currentTimeMillis() - l.time < 10 * 60_000) PlaceKind.FIX else PlaceKind.SAVED
-            onPlace(Place(f.at, f.error, kind, l.time).also(::save))
+            onPlace(Place(f.at, f.error, kind, l.time))
         }
         val providers = manager.allProviders.filter { it != LocationManager.PASSIVE_PROVIDER }
         providers.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }?.let(::offer)
@@ -116,11 +107,6 @@ class Places(private val context: Context) {
     }
 
     fun stop() { listener?.let(manager::removeUpdates); listener = null }
-
-    private fun save(p: Place) = store.edit().clear()
-        .putLong("lat", p.at.lat.toRawBits()).putLong("lon", p.at.lon.toRawBits())
-        .putFloat("error", p.errorMetres.toFloat()).putLong("time", p.epochMillis)
-        .apply { if (p.name != null) putString("name", p.name) }.apply()
 
     private companion object { const val CITY_ERROR = 15_000.0 }
 }

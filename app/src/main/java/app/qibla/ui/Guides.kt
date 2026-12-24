@@ -36,7 +36,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-enum class Clip { COMPASS, SHADOW, MOON, STREET, ROOM, CARRY, TURN, TIP, ROLL }
+enum class Clip { COMPASS, SHADOW, MOON, STREET, ROOM, CARRY, TURN, TIP, ROLL, MAP }
 
 /** Short looping drawings, seen from above. They need no video files, so they work offline and in every language. */
 @Composable
@@ -83,6 +83,17 @@ fun GuideClip(clip: Clip, height: Dp = 200.dp) {
                 val up = step(0.35f, 0.6f)
                 phone(Offset(x, (66 - 24 * up) * u), 70f * (1 - step(0.05f, 0.35f)), phone, u)
                 if (done > 0) arrow(Offset(x, 10 * u), 0f, 9 * u, orange.copy(alpha = done), u)
+            }
+            Clip.MAP -> {
+                // The green line leads to the Kaaba, and the blue beam turns onto it.
+                val at = Offset(x - 22 * u, 78 * u); val end = Offset(x + 40 * u, 16 * u)
+                for (y in listOf(30, 66)) drawLine(soft, Offset(x - 80 * u, (y + 14) * u), Offset(x + 80 * u, (y - 14) * u), 5 * u)
+                drawLine(soft, Offset(x - 50 * u, -5 * u), Offset(x - 26 * u, 105 * u), 5 * u)
+                drawLine(good, at, end, 2.4f * u, StrokeCap.Round)
+                kaaba(end, 13 * u)
+                drawArc(Color(0xFF1F6FD6).copy(alpha = 0.35f), -45f - 90 * (1 - go) - 24, 48f, true, at - Offset(30 * u, 30 * u), Size(60 * u, 60 * u))
+                drawCircle(Color.White, 5.5f * u, at)
+                drawCircle(Color(0xFF1F6FD6), 4 * u, at)
             }
             Clip.TURN -> phone(center, 80f * sin(time * 4 * PI.toFloat()), ink, u * 1.4f)
             Clip.TIP -> scale(1f, 0.15f + 0.85f * abs(cos(time * 4 * PI.toFloat())), center) { phone(center, 0f, ink, u * 1.4f) }

@@ -168,4 +168,15 @@
     <string name="src_seekers_s">SeekersGuidance, Shaykh Irshaad Sedick</string>
     <string name="src_seekers_s_says">Asks for the exact direction as far as possible. Also accepts following the other view, the general direction, when far away.</string>
     <string name="src_note">This is a summary of online answers, read on 24 December 2026. The classical books they cite were not checked for this app. It is not a religious ruling. Ask a scholar you trust about your own prayer.</string>
+    <string name="tour_title">How to use the app</string>
+    <string name="menu_tour">Three short steps</string>
+    <string name="tour_skip">Skip</string>
+    <string name="tour_next">Next</string>
+    <string name="tour_start">Start</string>
+    <string name="tour_turn">Turn until it is green</string>
+    <string name="tour_turn_body">Hold the phone flat, with the screen facing up. Turn yourself until the arrow is green. Then you are facing the qibla.</string>
+    <string name="tour_ways">Metal nearby? Use another way</string>
+    <string name="tour_ways_body">Metal and electronics can disturb the compass, and the app warns you when it notices. Tap “Other ways” to use a wall, a street, the sun or the moon instead.</string>
+    <string name="tour_map">See it on the map</string>
+    <string name="tour_map_body">The green line leads to the qibla. The blue beam shows where you are facing.\n\nTo see these steps again, tap ⋯ at the top.</string>
 </resources>

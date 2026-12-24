@@ -1,6 +1,7 @@
 package app.qibla
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.qibla.core.Advice
@@ -50,6 +51,8 @@ data class UiState(
     val alignedBy: Way? = null,
     /** Whether the map explains and shows the Hanafi area. */
     val zones: Boolean = true,
+    /** Whether the introduction was seen or skipped. */
+    val toured: Boolean = true,
     /** How far the last alignment was from the one before it. */
     val alignmentDifference: Double? = null,
     val sun: SkyTarget? = null,
@@ -81,12 +84,19 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
 
     private val looks = app.getSharedPreferences("look", Application.MODE_PRIVATE)
 
-    private val _state = MutableStateFlow(UiState(zones = looks.getBoolean("zones", true), everCalibrated = looks.getBoolean("calibrated", false), look = Look.entries.firstOrNull { it.name == looks.getString("look", null) } ?: Look.ARROW, locationAllowed = places.allowed(), hasGyroscope = sensors.hasGyroscope))
+    private val _state = MutableStateFlow(UiState(zones = looks.getBoolean("zones", true), toured = looks.getBoolean("toured", false), everCalibrated = looks.getBoolean("calibrated", false), look = Look.entries.firstOrNull { it.name == looks.getString("look", null) } ?: Look.ARROW, locationAllowed = places.allowed(), hasGyroscope = sensors.hasGyroscope))
     val state: StateFlow<UiState> = _state
 
-    init { places.remembered()?.let(::setPlace) }
+    private var leftAt = 0L
+
+    /** Nothing about where the person was outlives a visit to the app. */
+    private fun forget() {
+        places.forget(); field = null
+        _state.update { it.copy(place = null, qibla = null, way = null, sun = null, moon = null, advice = null, mapReady = false) }
+    }
 
     fun resume() {
+        if (leftAt != 0L && SystemClock.elapsedRealtime() - leftAt > AWAY) forget()
         _state.update { it.copy(locationAllowed = places.allowed()) }
         if (_state.value.place?.kind != PlaceKind.CITY) places.start(::located)
         sensors.start()
@@ -107,6 +117,8 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun show(look: Look) { looks.edit().putString("look", look.name).apply(); _state.update { it.copy(look = look) } }
+
+    fun toured() { looks.edit().putBoolean("toured", true).apply(); _state.update { it.copy(toured = true) } }
 
     fun showZones(on: Boolean) { looks.edit().putBoolean("zones", on).apply(); _state.update { it.copy(zones = on) } }
 
@@ -134,6 +146,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun pause() {
+        leftAt = SystemClock.elapsedRealtime()
         sensors.stop(); places.stop(); ticker?.cancel()
         _state.update { it.copy(alignedBy = null, alignmentDifference = null, tracked = null, turn = null, aligned = false) }
         tracker.reset() // the phone may have moved while the gyroscope was off
@@ -144,14 +157,12 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun useMyLocation() {
-        places.forgetCity()
         _state.update { it.copy(locationAllowed = places.allowed(), place = it.place?.takeIf { p -> p.kind != PlaceKind.CITY }?.let { p -> if (p.kind == PlaceKind.PINNED) p.copy(kind = PlaceKind.SAVED) else p }) }
         places.start(::located)
     }
 
     /** The person marked their own spot on the map. */
     fun pin(at: LatLon) {
-        places.forgetCity()
         setPlace(Place(at, PIN_ERROR, PlaceKind.PINNED, System.currentTimeMillis()))
         places.start(::located)
         refresh()
@@ -198,7 +209,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         _state.value = s.copy(tilt = t.tilt, tracked = tracked, turn = turn, aligned = turn != null && Quality.aligned(tracked.reading, turn))
     }
 
-    private companion object { const val SAME_PLACE = 10_000.0; const val PIN_ERROR = 15.0; const val LEFT_PIN = 2_000.0 }
+    private companion object { const val SAME_PLACE = 10_000.0; const val PIN_ERROR = 15.0; const val LEFT_PIN = 2_000.0; const val AWAY = 5 * 60_000L }
 
     override fun onCleared() { sensors.stop(); places.stop() }
 }

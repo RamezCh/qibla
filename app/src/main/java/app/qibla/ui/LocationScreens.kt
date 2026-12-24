@@ -20,7 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +57,7 @@ fun WelcomeScreen(searching: Boolean, onLocate: () -> Unit, onCity: () -> Unit, 
 
 @Composable
 fun LocationScreen(places: Places, onLocate: () -> Unit, onBack: () -> Unit, onLanguage: () -> Unit, onCity: (City) -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
     val inArabic = Language.isArabic(LocalContext.current)
     val found by produceState(emptyList<Pair<String, City>>(), query, inArabic) {
         value = withContext(Dispatchers.Default) {

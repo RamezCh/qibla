@@ -168,4 +168,15 @@
     <string name="src_seekers_s">SeekersGuidance، الشيخ إرشاد صديق</string>
     <string name="src_seekers_s_says">تطلب عين القبلة قدر الإمكان، وتجيز أيضًا للبعيد الأخذ بالقول الآخر، أي الجهة.</string>
     <string name="src_note">هذا ملخص لإجابات منشورة على الإنترنت، قُرئت في 24 ديسمبر 2026. لم تُراجع الكتب التي تستشهد بها لأجل هذا التطبيق. وليس هذا فتوى. اسأل عالمًا تثق به عن صلاتك.</string>
+    <string name="tour_title">طريقة استخدام التطبيق</string>
+    <string name="menu_tour">ثلاث خطوات قصيرة</string>
+    <string name="tour_skip">تخطٍّ</string>
+    <string name="tour_next">التالي</string>
+    <string name="tour_start">ابدأ</string>
+    <string name="tour_turn">استدر حتى يصبح أخضر</string>
+    <string name="tour_turn_body">أمسك الهاتف أفقيًا والشاشة إلى الأعلى. استدر بجسمك حتى يصبح السهم أخضر، فتكون باتجاه القبلة.</string>
+    <string name="tour_ways">معادن قريبة؟ استخدم طريقة أخرى</string>
+    <string name="tour_ways_body">قد تشوّش المعادن والأجهزة الإلكترونية على البوصلة، وينبّهك التطبيق عندما يلاحظ ذلك. اضغط «طرق أخرى» لاستخدام جدار أو شارع أو الشمس أو القمر بدلًا منها.</string>
+    <string name="tour_map">شاهدها على الخريطة</string>
+    <string name="tour_map_body">الخط الأخضر يقود إلى القبلة، والشعاع الأزرق يبيّن اتجاهك.\n\nلرؤية هذه الخطوات مرة أخرى، اضغط ⋯ في الأعلى.</string>
 </resources>
