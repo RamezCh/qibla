@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">Qibla</string>
+    <string name="turn_right">Turn right</string>
+    <string name="turn_left">Turn left</string>
+    <string name="facing">You are facing the qibla</string>
+    <string name="about_facing">Roughly the right direction</string>
+    <string name="degrees">%1$d°</string>
+    <string name="error_about">about ±%1$d°</string>
+    <string name="reading_good">Good reading</string>
+    <string name="reading_fair">Uncertain reading</string>
+    <string name="reading_bad">Don\'t rely on this reading</string>
+    <string name="reading_held">Compass disturbed, using the gyroscope</string>
+    <string name="p_no_compass">This phone has no compass. From true north, the qibla is at %1$d°.</string>
+    <string name="p_not_flat">Hold the phone flat, like a plate.</string>
+    <string name="p_interference">Something magnetic is nearby. Move away from metal, magnets and electronics.</string>
+    <string name="p_calibrate">Move the phone in a figure 8 a few times.</string>
+    <string name="p_weak">Compasses don\'t work well this close to the magnetic pole.</string>
+    <string name="p_near">You are very close to the Kaaba. Your location isn\'t precise enough to show a direction.</string>
+    <string name="p_expired">The magnetic data is out of date. Update the app.</string>
+    <string name="check_clear">Keep the phone away from metal and magnetic cases.</string>
+    <string name="qibla_from_north">Qibla %1$d° from true north · %2$s km</string>
+    <string name="place_fix">Current location</string>
+    <string name="place_fix_error">Current location, within %1$d m</string>
+    <string name="place_saved">Saved location, %1$s</string>
+    <string name="change">Change</string>
+    <string name="welcome">Find the qibla</string>
+    <string name="welcome_body">The direction depends on where you are. Your location stays on this phone.</string>
+    <string name="use_location">Use my location</string>
+    <string name="choose_city">Choose a city</string>
+    <string name="finding">Finding your location. This can take a minute indoors or offline.</string>
+    <string name="search_city">Search for a city</string>
+    <string name="back">Back</string>
+    <string name="location_title">Location</string>
+    <string name="city_credit">City data: GeoNames, CC BY 4.0</string>
+    <string name="dial">Qibla direction</string>
+</resources>

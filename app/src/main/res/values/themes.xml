@@ -1,0 +1,4 @@
+<resources>
+    <style name="Theme.Qibla" parent="android:Theme.Material.Light.NoActionBar" />
+    <color name="icon_background">#0F3D34</color>
+</resources>

@@ -1,0 +1,83 @@
+package app.qibla.location
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Bundle
+import app.qibla.core.LatLon
+
+enum class PlaceKind { FIX, SAVED, CITY }
+
+data class Place(val at: LatLon, val errorMetres: Double, val kind: PlaceKind, val epochMillis: Long, val name: String? = null)
+
+data class City(val name: String, val country: String, val at: LatLon)
+
+/** Location from the phone itself (GPS works without internet), the last saved one, or a chosen city. */
+class Places(private val context: Context) {
+    private val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    private val store = context.getSharedPreferences("place", Context.MODE_PRIVATE)
+    private var listener: LocationListener? = null
+
+    /** Largest cities first. Data: GeoNames, CC BY 4.0. */
+    val cities: List<City> by lazy {
+        context.assets.open("cities.tsv").bufferedReader().useLines { lines ->
+            lines.map { it.split('\t') }.map { City(it[0], it[1], LatLon(it[2].toDouble(), it[3].toDouble())) }.toList()
+        }
+    }
+
+    fun allowed() = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        .any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+    fun remembered(): Place? {
+        if (!store.contains("lat")) return null
+        val city = store.getString("name", null)
+        return Place(
+            LatLon(Double.fromBits(store.getLong("lat", 0)), Double.fromBits(store.getLong("lon", 0))),
+            store.getFloat("error", 0f).toDouble(), if (city != null) PlaceKind.CITY else PlaceKind.SAVED,
+            store.getLong("time", 0), city,
+        )
+    }
+
+    fun choose(city: City) = Place(city.at, CITY_ERROR, PlaceKind.CITY, System.currentTimeMillis(), city.name).also(::save)
+
+    fun forgetCity() { if (store.contains("name")) store.edit().clear().apply() }
+
+    @SuppressLint("MissingPermission")
+    fun start(onPlace: (Place) -> Unit) {
+        stop()
+        if (!allowed()) return
+        var best: Location? = null
+        fun offer(l: Location) {
+            val b = best
+            val worse = b != null && l.accuracy > b.accuracy && l.time - b.time < 60_000
+            if (worse || !l.hasAccuracy()) return
+            best = l
+            val kind = if (System.currentTimeMillis() - l.time < 10 * 60_000) PlaceKind.FIX else PlaceKind.SAVED
+            onPlace(Place(LatLon(l.latitude, l.longitude), l.accuracy.toDouble(), kind, l.time).also(::save))
+        }
+        val providers = manager.allProviders.filter { it != LocationManager.PASSIVE_PROVIDER }
+        providers.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }?.let(::offer)
+        val l = object : LocationListener {
+            override fun onLocationChanged(location: Location) = offer(location)
+            override fun onProviderEnabled(provider: String) = Unit
+            override fun onProviderDisabled(provider: String) = Unit
+            @Deprecated("Needed before Android 10") override fun onStatusChanged(p: String?, s: Int, e: Bundle?) = Unit
+        }
+        listener = l
+        // GPS needs the precise permission; without it the call throws and the other providers still work.
+        providers.forEach { runCatching { manager.requestLocationUpdates(it, 2000L, 0f, l, context.mainLooper) } }
+    }
+
+    fun stop() { listener?.let(manager::removeUpdates); listener = null }
+
+    private fun save(p: Place) = store.edit().clear()
+        .putLong("lat", p.at.lat.toRawBits()).putLong("lon", p.at.lon.toRawBits())
+        .putFloat("error", p.errorMetres.toFloat()).putLong("time", p.epochMillis)
+        .apply { if (p.name != null) putString("name", p.name) }.apply()
+
+    private companion object { const val CITY_ERROR = 15_000.0 }
+}
