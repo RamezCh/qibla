@@ -153,7 +153,8 @@ private fun MapHere(
         val none = FeatureCollection.fromFeatures(emptyList())
         val wall = line?.wall ?: line?.let { it.from to it.to }
         s.getSourceAs<GeoJsonSource>(PICK)?.let { if (wall == null) it.setGeoJson(none) else it.setGeoJson(LineString.fromLngLats(listOf(pt(wall.first), pt(wall.second)))) }
-        s.getSourceAs<GeoJsonSource>(AIM)?.let { if (line == null) it.setGeoJson(none) else it.setGeoJson(feature(line.to)) }
+        s.getSourceAs<GeoJsonSource>(AIM)?.let { if (line?.target != true) it.setGeoJson(none) else it.setGeoJson(feature(line.to)) }
+        s.getSourceAs<GeoJsonSource>(ARROWS)?.setGeoJson(FeatureCollection.fromFeatures(line?.arrows().orEmpty().map { p -> feature(p).apply { addNumberProperty("b", line!!.bearing) } }))
     }
     val degrees = facing?.heading?.roundToInt()
     LaunchedEffect(style, degrees, facing?.trusted) {
@@ -184,7 +185,7 @@ private fun MapHere(
 private fun addLayers(s: Style, density: Float) {
     // The light style draws buildings very faintly, but people have to find and tap their own.
     s.layers.filterIsInstance<FillLayer>().filter { it.sourceLayer == "building" }.forEach { it.setProperties(fillColor("#D3D1C8"), fillOutlineColor("#8E8C82"), fillOpacity(1f)) }
-    listOf(AREA, QIBLA, PICK, YOU, AIM).forEach { s.addSource(GeoJsonSource(it)) }
+    listOf(AREA, QIBLA, PICK, ARROWS, YOU, AIM).forEach { s.addSource(GeoJsonSource(it)) }
     if (s.getSource(TILES) != null) s.addLayer(
         FillExtrusionLayer(BUILDINGS, TILES).withSourceLayer("building").withProperties(
             fillExtrusionColor("#DAD9D2"), fillExtrusionHeight(get("render_height")), fillExtrusionBase(get("render_min_height")),
@@ -196,12 +197,27 @@ private fun addLayers(s: Style, density: Float) {
     s.addImage(BEAM_GREY, beam(density, 0xFF8A8F8C.toInt()))
     s.addLayer(LineLayer(QIBLA, QIBLA).withProperties(lineColor("#0B6B50"), lineWidth(4f)))
     s.addLayer(LineLayer(PICK, PICK).withProperties(lineColor("#E07B00"), lineWidth(6f)))
+    s.addImage(ARROW, arrowImage(density))
+    s.addLayer(SymbolLayer(ARROWS, ARROWS).withProperties(
+        iconImage(ARROW), iconAllowOverlap(true), iconIgnorePlacement(true), iconRotate(get("b")),
+        iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP), iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
+    ))
     s.addLayer(SymbolLayer(FACING, YOU).withProperties(
         iconImage(BEAM), iconAllowOverlap(true), iconIgnorePlacement(true), visibility(Property.NONE),
         iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP), iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
     ))
     s.addLayer(CircleLayer(YOU, YOU).withProperties(circleColor("#1D6FD1"), circleRadius(7f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(3f)))
     s.addLayer(CircleLayer(AIM, AIM).withProperties(circleColor("#E07B00"), circleRadius(8f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(2f)))
+}
+
+private fun arrowImage(density: Float): Bitmap {
+    val n = (26 * density).toInt(); val u = n / 26f
+    val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); b.density = (density * 160).toInt()
+    val path = android.graphics.Path().apply { moveTo(13 * u, 2 * u); lineTo(23 * u, 23 * u); lineTo(13 * u, 18 * u); lineTo(3 * u, 23 * u); close() }
+    val c = Canvas(b); val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    p.color = 0xFFE07B00.toInt(); c.drawPath(path, p)
+    p.style = Paint.Style.STROKE; p.strokeWidth = 2 * u; p.strokeJoin = Paint.Join.ROUND; p.color = -1; c.drawPath(path, p)
+    return b
 }
 
 /** A beam pointing up from the middle, like a torch. */
@@ -243,6 +259,8 @@ private fun rememberMapView(): MapView {
 
 private const val TILES = "openmaptiles"
 private const val QIBLA = "app-qibla"
+private const val ARROWS = "app-arrows"
+private const val ARROW = "app-arrow"
 private const val AREA = "app-area"
 private const val PICK = "app-pick"
 private const val YOU = "app-you"

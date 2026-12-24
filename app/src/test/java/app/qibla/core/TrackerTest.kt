@@ -90,6 +90,15 @@ class AlignmentTest {
         assertEquals(null, b(LatLon(52.01, 13.0), listOf(ring)))
     }
 
+    @Test fun streetsGiveADirectionToMatchAndLandmarksATarget() {
+        val a = LatLon(52.0, 13.0); val b = LatLon(52.002, 13.0)
+        val street = MapLines.nearest(a, listOf(listOf(a, b)), 10.0)!!
+        assertEquals(false, street.target); assertTrue(street.arrows().size >= 8)
+        assertTrue(street.arrows().all { it.lat > a.lat && it.lat < b.lat })
+        val mark = MapLines.landmark(a, LatLon(52.02, 13.0), 10.0)!!
+        assertEquals(true, mark.target); assertEquals(emptyList<LatLon>(), mark.arrows())
+    }
+
     @Test fun landmarksNeedDistance() {
         val here = LatLon(52.0, 13.0)
         assertEquals(null, MapLines.landmark(here, LatLon(52.0002, 13.0), 10.0))

@@ -9,7 +9,17 @@ import kotlin.math.sqrt
 data class MapLine(val from: LatLon, val to: LatLon, val bearing: Double, val length: Double, val error: Double,
     /** The wall to show when the line points away from it instead of along it. */
     val wall: Pair<LatLon, LatLon>? = null,
+    /** A thing to aim at. Everything else is a direction to match, wherever you stand. */
+    val target: Boolean = false,
 ) {
+    /** Where to draw arrows that show the direction. */
+    fun arrows(): List<LatLon> {
+        if (target) return emptyList()
+        if (wall != null) return listOf(to)
+        val n = (length / 25).toInt().coerceIn(1, 60)
+        return (0 until n).map { val k = (it + 0.5) / n; LatLon(from.lat + k * (to.lat - from.lat), from.lon + k * turn(from.lon, to.lon)) }
+    }
+
     fun flipped() = copy(from = to, to = from, bearing = norm360(bearing + 180))
 }
 
@@ -65,10 +75,10 @@ object MapLines {
     } % 2 == 1
 
     /** From you to something you can see. Better the farther away it is. */
-    fun landmark(you: LatLon, target: LatLon, locationError: Double): MapLine? {
+    fun landmark(you: LatLon, target: LatLon, locationError: Double): MapLine? { // the only method that depends on where you are
         val b = Geo.inverse(you, target)
         val e = Geo.bearingUncertainty(b.distance, sqrt(locationError * locationError + 9.0))
-        return if (e > 15) null else MapLine(you, target, b.azimuth, b.distance, hypot(e, AIM_ERROR))
+        return if (e > 15) null else MapLine(you, target, b.azimuth, b.distance, hypot(e, AIM_ERROR), target = true)
     }
 
     private fun line(a: LatLon, b: LatLon): MapLine? {

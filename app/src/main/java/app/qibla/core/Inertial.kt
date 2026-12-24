@@ -23,6 +23,9 @@ class Inertial {
     private var accelTime = Double.NaN
     private var magTime = Double.NaN
     private var bias: DoubleArray? = null
+    private var maxStep = MAX_BIAS
+    private var windowUp: DoubleArray? = null
+    private var gravity: DoubleArray? = null // smoothed, without the gyroscope
 
     // Stillness window, used to measure the gyroscope's zero offset.
     private var windowStart = Double.NaN
@@ -59,7 +62,11 @@ class Inertial {
 
     /** [reportedBias] is the system's estimate; only the first is used, because later ones may follow the compass. */
     fun onGyro(seconds: Double, w: DoubleArray, reportedBias: DoubleArray? = null) {
-        val b = bias ?: (reportedBias ?: DoubleArray(3)).copyOf().also { bias = it }
+        val b = bias ?: (reportedBias ?: DoubleArray(3)).copyOf().also {
+            bias = it
+            // The phone already knows its offset roughly, so anything far from it is a slow turn, not an offset.
+            if (len(it) > 0) maxStep = BIAS_STEP
+        }
         learnBias(seconds, w)
         val dt = seconds - gyroTime
         gyroTime = seconds
@@ -77,6 +84,7 @@ class Inertial {
         val u = up
         val dt = seconds - accelTime
         accelTime = seconds
+        gravity = gravity?.let { mix(it, unit(a), dt, 0.3) } ?: unit(a)
         // Ignore pushes and shakes; with a gyroscope the old direction is still good.
         val time = if (gyroTime.isNaN()) 0.2 else if (abs(l - 9.81) > 1.5) 10.0 else 1.0
         up = if (u == null) unit(a) else unit(mix(u, unit(a), dt, time))
@@ -91,12 +99,15 @@ class Inertial {
 
     private fun learnBias(t: Double, w: DoubleArray) {
         if (windowStart.isNaN() || t < windowStart) { windowStart = t; count = 0 }
-        if (count == 0) { sum.fill(0.0); w.copyInto(low); w.copyInto(high) }
+        if (count == 0) { sum.fill(0.0); w.copyInto(low); w.copyInto(high); windowUp = gravity }
         count++
         for (i in 0..2) { sum[i] += w[i]; low[i] = minOf(low[i], w[i]); high[i] = maxOf(high[i], w[i]) }
         if ((0..2).any { high[it] - low[it] > STILL_SPREAD || abs(w[it]) > MAX_BIAS }) { windowStart = t; count = 0; return }
         if (t - windowStart < STILL_SECONDS || count < 20) return
         val b = bias!!
+        val leaned = windowUp?.let { a -> gravity?.let { len(axpy(a, -1.0, it)) } } ?: 0.0
+        if (leaned > 0.01 || (0..2).any { abs(sum[it] / count - b[it]) > maxStep }) { windowStart = t; count = 0; return }
+        maxStep = BIAS_STEP
         for (i in 0..2) b[i] = sum[i] / count
         settled = true
         windowStart = t; count = 0
@@ -134,8 +145,9 @@ class Inertial {
         doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
     private companion object {
-        const val STILL_SECONDS = 1.0
+        const val STILL_SECONDS = 2.0
         const val STILL_SPREAD = 0.02 // rad/s; a hand-held phone shakes more than this
         const val MAX_BIAS = 0.05
+        const val BIAS_STEP = 0.01
     }
 }

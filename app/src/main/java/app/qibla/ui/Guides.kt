@@ -68,7 +68,8 @@ fun GuideClip(clip: Clip, height: Dp = 200.dp) {
             Clip.STREET -> rotate(35f, Offset(x, 50 * u)) {
                 drawLine(soft, Offset(x - 24 * u, -20 * u), Offset(x - 24 * u, 120 * u), 16 * u)
                 drawLine(orange, Offset(x - 24 * u, 88 * u), Offset(x - 24 * u, 14 * u), 2.4f * u, StrokeCap.Round)
-                drawCircle(orange, 3.6f * u, Offset(x - 24 * u, 14 * u))
+                for (y in listOf(16, 44, 72)) for (side in listOf(-1, 1))
+                    drawLine(orange, Offset(x - 24 * u, y * u), Offset(x + (-24 + side * 5) * u, (y + 7) * u), 2.4f * u, StrokeCap.Round)
                 phone(Offset(x + 6 * u, 52 * u), -75f * (1 - go), phone, u)
             }
             Clip.ROOM -> {

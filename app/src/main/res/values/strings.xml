@@ -67,9 +67,9 @@
     <string name="map_tap_landmark">Tap a distant place you can see</string>
     <string name="map_hint">Green line: the qibla. Blue beam: the way you face.</string>
     <string name="map_missed">Nothing straight there. Zoom in and tap closer to a street or building edge.</string>
-    <string name="map_too_close">That is too close to be accurate. Choose something farther away.</string>
-    <string name="map_needs_fix">A landmark needs your exact location. Use my location, or choose a street or wall.</string>
-    <string name="map_point_wall">Lay the phone flat along it, with the top toward the orange dot.</string>
+    <string name="map_too_close">Too close for how well your spot is known. Choose something farther away, or tap “Set my spot” first.</string>
+    <string name="map_needs_fix">A landmark only works from your exact spot. Tap “Set my spot” first, or choose a street or wall.</string>
+    <string name="map_point_wall">Point the phone the same way as the arrows, not at a spot.</string>
     <string name="map_point_landmark">Hold the phone flat and point the top at the landmark.</string>
     <string name="map_flip">Other way</string>
     <string name="map_offline">No internet, and this area isn\'t saved. Save an area here while you are online to use it offline.</string>
@@ -91,7 +91,7 @@
     <string name="guide_carry">You can also line up outside, at a window or in a doorway, then walk to your place. The app follows your turns for up to two minutes. Keep the app open and the phone roughly flat.</string>
     <string name="guide_compass">The quickest. Best outdoors, away from cars, metal, magnets and electronics. If the app warns you, move away or use another method.</string>
     <string name="guide_sky">Not affected by metal or magnets. Best with a clear sky and a long, sharp shadow. Not usable when it is cloudy, or when the sun is almost overhead. Never look at the sun.</string>
-    <string name="guide_map">Not affected by metal or magnets. Tap a street, wall or landmark you can see, line the phone up with it, then follow the arrow. Good at night, or indoors by a window.</string>
+    <string name="guide_map">Not affected by metal or magnets. For a street or wall, hold the phone parallel to it, pointing the same way as the arrows. It doesn\'t matter where you stand. For a landmark, set your exact spot first, then point the phone at it.</string>
     <string name="guide_check_title">To be more certain</string>
     <string name="guide_check">Use two methods. The app shows how closely they agree. After lining up with the sky or map, turn to the qibla within two minutes, then line up again if you need more time.</string>
     <string name="guide_limits">The ± number is an estimate. No phone can promise an exact direction.</string>
@@ -114,4 +114,6 @@
     <string name="spot_hint">Move the map and zoom in to find your building. The app keeps this spot until you travel away.</string>
     <string name="spot_doubt">Your phone is unsure where you are, by about %1$d m. Tap “Set my spot” to fix it.</string>
     <string name="map_recentre">Back to my location</string>
+    <string name="use_compass">Use the compass instead</string>
+    <string name="you_face">You face %1$d° from true north</string>
 </resources>

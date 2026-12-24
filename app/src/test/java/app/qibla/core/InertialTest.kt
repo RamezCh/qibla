@@ -35,15 +35,27 @@ class InertialTest {
         val s = Inertial(); val b = doubleArrayOf(0.01, -0.012, 0.015)
         fun run(from: Int, to: Int) { for (i in from..to) { val t = i * 0.02; s.onAccel(t, flat)
             s.onGyro(t, DoubleArray(3) { b[it] + 0.002 * sin(i * (1.3 + it)) }) } }
-        run(0, 100); assertTrue(s.settled)
+        run(0, 150); assertTrue(s.settled)
         val start = s.yaw!!
-        run(101, 6100); near(start, s.yaw, 0.5)
+        run(151, 6150); near(start, s.yaw, 0.5)
     }
 
     @Test fun handTurningIsNotMistakenForAnOffset() {
         val s = Inertial(); s.onAccel(0.0, flat)
         for (i in 0..500) s.onGyro(i * 0.02, doubleArrayOf(0.02 * sin(i * 0.9), 0.0, -0.04 + 0.02 * sin(i * 0.7)))
         assertTrue(!s.settled)
+    }
+
+    @Test fun aSlowSteadyTurnIsCountedInFull() {
+        // 1.5 degrees per second, smoother than a hand, on a phone that reports its offset.
+        for (reported in listOf(doubleArrayOf(0.004, 0.0, -0.003), null)) {
+            val b = reported ?: DoubleArray(3)
+            val s = Inertial(); s.onAccel(0.0, flat)
+            for (i in 0..150) { s.onAccel(i * 0.02, flat); s.onGyro(i * 0.02, b, reported) } // lying still first
+            val start = s.yaw!!
+            for (i in 151..1150) { s.onAccel(i * 0.02, flat); s.onGyro(i * 0.02, doubleArrayOf(b[0], b[1], b[2] - 1.5 * DEG), reported) }
+            near(start + 30, s.yaw, 0.1)
+        }
     }
 
     @Test fun tippingThePhoneKeepsItsHeading() {

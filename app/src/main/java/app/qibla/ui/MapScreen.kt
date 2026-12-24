@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -89,7 +90,11 @@ fun MapAligner(state: UiState, areas: MapAreas, onAreasChanged: () -> Unit, onLi
         val f = facing(state)
         QiblaMap(place, areas, f, threeD = false, Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp)), line) { m, p ->
             if (placing) { onSpot(LatLon(p.latitude, p.longitude)); placing = false; line = null; missed = false; return@QiblaMap }
-            line = find(pick, m, p, place.at, place.errorMetres, 28 * density)
+            line = find(
+                pick, m, p, place.at,
+                // Indoors a phone can claim to be precise and be a street away, so only a spot set by hand counts as exact.
+                if (place.kind == PlaceKind.PINNED) place.errorMetres else place.errorMetres.coerceAtLeast(40.0), 28 * density,
+            )
             missed = line == null
         }
         Column(Modifier.fillMaxWidth().heightIn(min = 128.dp)) {
@@ -98,7 +103,7 @@ fun MapAligner(state: UiState, areas: MapAreas, onAreasChanged: () -> Unit, onLi
                 val text = when {
                     placing -> R.string.spot_hint
                     missed -> pick.missed
-                    pick == Pick.LANDMARK && place.kind == PlaceKind.CITY -> R.string.map_needs_fix
+                    pick == Pick.LANDMARK && place.kind != PlaceKind.PINNED -> R.string.map_needs_fix
                     else -> pick.hint
                 }
                 Text(stringResource(text), Modifier.padding(top = 8.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -112,8 +117,8 @@ fun MapAligner(state: UiState, areas: MapAreas, onAreasChanged: () -> Unit, onLi
                 if (!placing) SaveRow(areas, saving, place.at, onAreasChanged)
             } else {
                 Text(stringResource(pick.then), Modifier.padding(top = 8.dp))
-                if (!state.hasGyroscope) state.qibla?.let { Text(angleFrom(turn(l.bearing, it.azimuth))) }
-                else Row {
+                state.qibla?.let { Text(angleFrom(turn(l.bearing, it.azimuth)), color = colors.primary, fontWeight = FontWeight.Medium) }
+                if (state.hasGyroscope) Row {
                     if (pick == Pick.STREET) TextButton({ line = l.flipped() }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.map_flip)) }
                     LineUpButton(state, Modifier.weight(1f)) { onLinedUp(l) }
                 }

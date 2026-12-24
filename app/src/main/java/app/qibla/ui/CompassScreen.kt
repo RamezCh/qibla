@@ -103,8 +103,11 @@ fun Direction(state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onAgain: 
 
         state.qibla?.let {
             Text(
-                stringResource(R.string.qibla_from_north, it.azimuth.roundToInt() % 360, NumberFormat.getIntegerInstance().format((it.distance / 1000).roundToInt())),
-                Modifier.padding(vertical = 8.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                stringResource(R.string.qibla_from_north, it.azimuth.roundToInt() % 360, NumberFormat.getIntegerInstance().format((it.distance / 1000).roundToInt())) +
+                    // Both numbers together let people compare with another map or compass.
+                    (state.tracked?.heading?.let { h -> "\n" + stringResource(R.string.you_face, h.roundToInt() % 360) } ?: ""),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(vertical = 8.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
             )
         }
     }
@@ -206,7 +209,7 @@ private fun AlignedStatus(state: UiState, onAgain: () -> Unit) {
         reading.problem == Problem.NOT_FLAT -> stringResource(R.string.p_not_flat)
         reading.problem == Problem.NEAR_KAABA -> stringResource(R.string.p_near)
         expired -> stringResource(R.string.set_expired)
-        else -> stringResource(if (state.tab == Tab.MAP) R.string.set_by_map else R.string.set_by_sky) + stringResource(R.string.comma) +
+        else -> stringResource(if (state.alignedBy == Tab.MAP) R.string.set_by_map else R.string.set_by_sky) + stringResource(R.string.comma) +
             stringResource(R.string.error_about, ceil(reading.error).toInt())
     }
     Text(title, color = if (reading.level == Level.GOOD) colors.primary else colors.tertiary, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
@@ -223,5 +226,5 @@ private fun AlignedStatus(state: UiState, onAgain: () -> Unit) {
         else -> stringResource(R.string.check_compass_far, compass)
     }
     if (check != null) Text(check, Modifier.padding(top = 4.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
-    TextButton(onAgain) { Text(stringResource(R.string.again)) }
+    TextButton(onAgain) { Text(stringResource(if (state.tab == Tab.COMPASS) R.string.use_compass else R.string.again)) }
 }

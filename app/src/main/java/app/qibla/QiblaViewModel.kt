@@ -69,6 +69,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     private var field: MagneticField? = null
     private var modelCurrent = true
     private var last: Tick? = null
+    private var alignedAt = 0.0
     private var ticker: Job? = null
 
     private val looks = app.getSharedPreferences("look", Application.MODE_PRIVATE)
@@ -106,6 +107,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     fun lineUp(heading: Double, error: Double) {
         val t = last ?: return
         val yaw = t.gyroYaw ?: return
+        alignedAt = t.seconds
         val difference = tracker.align(heading, yaw, t.seconds, error)
         _state.update { it.copy(alignedBy = it.tab, alignmentDifference = difference) }
     }
@@ -166,7 +168,8 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         val tracked = tracker.update(
             t.copy(compass = t.compass?.let { norm360(it + f.declination) }),
             f, Geo.bearingUncertainty(qibla.distance, place.errorMetres), modelCurrent,
-            useAlignment = s.alignedBy != null && s.alignedBy == s.tab,
+            // A fresh line-up also beats the compass on the compass tab, until the person asks for the compass.
+            useAlignment = s.alignedBy != null && (s.alignedBy == s.tab || s.tab == Tab.COMPASS && t.seconds - alignedAt <= Quality.HOLD_SECONDS),
         )
         val turn = tracked.heading?.let { turn(it, qibla.azimuth) }
         _state.value = s.copy(tilt = t.tilt, tracked = tracked, turn = turn, aligned = turn != null && Quality.aligned(tracked.reading, turn))
