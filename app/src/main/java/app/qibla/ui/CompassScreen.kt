@@ -4,14 +4,11 @@ import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -41,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.qibla.R
+import app.qibla.Tab
 import app.qibla.UiState
 import app.qibla.core.Level
 import app.qibla.core.Problem
@@ -53,22 +51,17 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 @Composable
-fun CompassScreen(state: UiState, onChangePlace: () -> Unit) {
+fun Direction(state: UiState, onAgain: () -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val reading = state.tracked?.reading
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(state.aligned) { if (state.aligned) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
 
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
+        modifier.verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(placeText(state), Modifier.weight(1f), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            TextButton(onChangePlace) { Text(stringResource(R.string.change)) }
-        }
-
         // No arrow at all when the direction is meaningless.
         val turn = state.turn?.takeIf { reading?.problem !in listOf(Problem.NEAR_KAABA, Problem.NOT_FLAT) || reading?.level != Level.BAD }
         val arrow = when {
@@ -78,23 +71,23 @@ fun CompassScreen(state: UiState, onChangePlace: () -> Unit) {
         }
         Dial(turn, arrow, if (state.aligned) colors.primary else colors.outlineVariant)
 
-        Column(Modifier.heightIn(min = 210.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.heightIn(min = 170.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Guidance(turn, state.aligned, reading?.level)
             Spacer(Modifier.heightIn(min = 16.dp))
-            if (reading != null) Status(state)
+            if (state.tracked?.source == Source.ALIGNED) AlignedStatus(state, onAgain) else if (reading != null) Status(state)
         }
 
         state.qibla?.let {
             Text(
                 stringResource(R.string.qibla_from_north, it.azimuth.roundToInt() % 360, NumberFormat.getIntegerInstance().format((it.distance / 1000).roundToInt())),
-                Modifier.padding(vertical = 16.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                Modifier.padding(vertical = 8.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
             )
         }
     }
 }
 
 @Composable
-private fun placeText(state: UiState): String {
+fun placeText(state: UiState): String {
     val p = state.place ?: return ""
     return when (p.kind) {
         PlaceKind.CITY -> p.name.orEmpty()
@@ -108,7 +101,7 @@ private fun Dial(turn: Double?, arrow: Color, ring: Color) {
     val label = stringResource(R.string.dial)
     val marker = MaterialTheme.colorScheme.onBackground
     val gold = Color(0xFFD9A93A)
-    Canvas(Modifier.widthIn(max = 340.dp).fillMaxWidth().aspectRatio(1f).padding(12.dp).semantics { contentDescription = label }) {
+    Canvas(Modifier.widthIn(max = 320.dp).fillMaxWidth().aspectRatio(1f).padding(12.dp).semantics { contentDescription = label }) {
         val r = size.minDimension / 2
         val u = r / 100
         val inner = r - 14 * u
@@ -175,4 +168,35 @@ private fun Status(state: UiState) {
         Problem.MODEL_EXPIRED -> stringResource(R.string.p_expired)
     }
     Text(help, Modifier.padding(top = 4.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** Status for a direction set by the sun, moon or map, with the compass as a double check. */
+@Composable
+private fun AlignedStatus(state: UiState, onAgain: () -> Unit) {
+    val tracked = state.tracked ?: return
+    val colors = MaterialTheme.colorScheme
+    val reading = tracked.reading
+    val expired = reading.level == Level.BAD && reading.problem == Problem.NONE
+    val title = when {
+        reading.problem == Problem.NOT_FLAT -> stringResource(R.string.p_not_flat)
+        reading.problem == Problem.NEAR_KAABA -> stringResource(R.string.p_near)
+        expired -> stringResource(R.string.set_expired)
+        else -> stringResource(if (state.tab == Tab.MAP) R.string.set_by_map else R.string.set_by_sky) + ", " +
+            stringResource(R.string.error_about, ceil(reading.error).toInt())
+    }
+    Text(title, color = if (reading.level == Level.GOOD) colors.primary else colors.tertiary, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+    val other = state.alignmentDifference?.let { abs(it).roundToInt() }
+    val compass = tracked.compassDifference?.let { abs(it).roundToInt() }
+    val check = when {
+        expired || reading.level == Level.BAD -> null
+        other != null && other > 10 -> stringResource(R.string.check_other_far, other)
+        other != null -> stringResource(R.string.check_other_near, other)
+        compass == null -> null
+        tracked.compass.level != Level.GOOD -> stringResource(R.string.check_compass_bad)
+        compass <= 10 -> stringResource(R.string.check_compass_near, compass)
+        compass > 150 -> stringResource(R.string.check_backwards)
+        else -> stringResource(R.string.check_compass_far, compass)
+    }
+    if (check != null) Text(check, Modifier.padding(top = 4.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+    TextButton(onAgain) { Text(stringResource(R.string.again)) }
 }

@@ -72,6 +72,23 @@ object Geo {
         return sphere(p, q)
     }
 
+    /** Points along the great circle, for drawing only. */
+    fun path(p: LatLon, q: LatLon, steps: Int): List<LatLon> {
+        fun v(a: LatLon) = doubleArrayOf(cos(a.lat * DEG) * cos(a.lon * DEG), cos(a.lat * DEG) * sin(a.lon * DEG), sin(a.lat * DEG))
+        val a = v(p); val b = v(q)
+        val w = kotlin.math.acos((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]).coerceIn(-1.0, 1.0))
+        if (w < 1e-9) return listOf(p, q)
+        var last = p.lon
+        return (0..steps).map { i ->
+            // Many points near the start, where the user is looking.
+            val f = (i.toDouble() / steps).let { it * it * it }
+            val s = sin((1 - f) * w) / sin(w); val t = sin(f * w) / sin(w)
+            val x = DoubleArray(3) { s * a[it] + t * b[it] }
+            last += turn(last, atan2(x[1], x[0]) / DEG) // no jump at the date line
+            LatLon(atan2(x[2], hypot(x[0], x[1])) / DEG, last)
+        }
+    }
+
     private fun sphere(p: LatLon, q: LatLon): Bearing {
         val dl = (q.lon - p.lon) * DEG
         val a = p.lat * DEG; val b = q.lat * DEG

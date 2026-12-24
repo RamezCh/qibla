@@ -36,3 +36,21 @@ object Recommend {
         else -> Advice(Method.COMPASS, Why.MOVE_AWAY)
     }
 }
+
+/** What to line the phone up with in the sky, and which way the phone then points. */
+data class SkyTarget(val method: Method, val heading: Double, val altitude: Double, val error: Double)
+
+object SkyTargets {
+    /** The sun's shadow by day (never the sun itself), the moon at night, or null when neither is usable. */
+    fun now(at: LatLon, epochMillis: Long): SkyTarget? {
+        val sun = Sky.sun(at, epochMillis)
+        if (Recommend.sunUsable(sun.altitude)) return SkyTarget(Method.SUN, norm360(sun.azimuth + 180), sun.altitude, aim(3.0, sun.altitude))
+        val moon = Sky.moon(at, epochMillis)
+        if (Recommend.moonUsable(moon.altitude, Sky.moonIllumination(epochMillis), sun.altitude))
+            return SkyTarget(Method.MOON, moon.azimuth, moon.altitude, aim(4.0, moon.altitude))
+        return null
+    }
+
+    /** A small lean of the object or the phone matters more when the light comes from high up. */
+    private fun aim(base: Double, altitude: Double) = kotlin.math.hypot(base, 2 * kotlin.math.tan(altitude * DEG))
+}

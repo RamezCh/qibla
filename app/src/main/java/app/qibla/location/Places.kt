@@ -8,6 +8,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.SystemClock
 import app.qibla.core.LatLon
 import java.text.Normalizer
 import java.util.Locale
@@ -31,6 +32,10 @@ class Places(private val context: Context) {
     private val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     private val store = context.getSharedPreferences("place", Context.MODE_PRIVATE)
     private var listener: LocationListener? = null
+
+    /** Satellite time minus the phone's clock. The sun and moon positions depend on the time. */
+    var clockOffsetMillis = 0L
+        private set
 
     /** Largest cities first. Data: GeoNames, CC BY 4.0. */
     val cities: List<City> by lazy {
@@ -62,6 +67,10 @@ class Places(private val context: Context) {
         if (!allowed()) return
         var best: Location? = null
         fun offer(l: Location) {
+            if (l.provider == LocationManager.GPS_PROVIDER && l.time > 0) {
+                val age = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000
+                if (age in 0..600_000) clockOffsetMillis = l.time + age - System.currentTimeMillis()
+            }
             val b = best
             val worse = b != null && l.accuracy > b.accuracy && l.time - b.time < 60_000
             if (worse || !l.hasAccuracy()) return

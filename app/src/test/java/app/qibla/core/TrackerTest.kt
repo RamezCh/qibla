@@ -46,3 +46,48 @@ class TrackerTest {
         assertEquals(Level.GOOD, t.at(1.0, 90.0, null).reading.level) // no gyroscope: compass only
     }
 }
+
+class AlignmentTest {
+    private val field = Magnetic.field(LatLon(52.52, 13.405), 0.0, 2026.98)
+    private val clean = CompassSample(field.strength, field.dip, 2.0, null, true, null)
+
+    @Test fun doubleCheckReportsHowFarTheCompassIsOff() {
+        val t = Tracker(); t.align(100.0, 0.0, 0.0, 3.0)
+        val r = t.update(Tick(1.0, 125.0, 0.0, clean), field, 0.0, true)
+        assertEquals(25.0, r.compassDifference!!, 1e-9); assertEquals(100.0, r.heading!!, 1e-9)
+        assertEquals(4.0, t.align(104.0, 0.0, 5.0, 3.0)!!, 1e-9)
+        assertEquals(null, Tracker().align(1.0, 0.0, 0.0, 3.0))
+    }
+
+    @Test fun nearestWallAndFlip() {
+        val square = listOf(LatLon(52.0, 13.0), LatLon(52.001, 13.0), LatLon(52.001, 13.002), LatLon(52.0, 13.002), LatLon(52.0, 13.0))
+        val west = MapLines.nearest(LatLon(52.0005, 13.0001), listOf(square), 20.0)!!
+        assertEquals(0.0, turn(0.0, west.bearing), 0.01); assertEquals(180.0, west.flipped().bearing, 0.01)
+        val north = MapLines.nearest(LatLon(52.00098, 13.001), listOf(square), 20.0)!!
+        assertEquals(90.0, north.bearing, 0.01)
+        assertEquals(null, MapLines.nearest(LatLon(52.01, 13.0), listOf(square), 20.0))
+        assertTrue(MapLines.nearest(LatLon(52.0, 13.0), listOf(listOf(LatLon(52.0, 13.0), LatLon(52.00002, 13.0))), 20.0) == null)
+    }
+
+    @Test fun straightPiecesAreJoinedButNotRoundCorners() {
+        val street = listOf(LatLon(52.0, 13.0), LatLon(52.001, 13.0), LatLon(52.002, 13.0), LatLon(52.002, 13.003))
+        val l = MapLines.nearest(LatLon(52.0005, 13.0), listOf(street), 10.0)!!
+        assertEquals(222.5, l.length, 1.0); assertEquals(street[2], l.to)
+    }
+
+    @Test fun landmarksNeedDistance() {
+        val here = LatLon(52.0, 13.0)
+        assertEquals(null, MapLines.landmark(here, LatLon(52.0002, 13.0), 10.0))
+        assertTrue(MapLines.landmark(here, LatLon(52.02, 13.0), 10.0)!!.error < 3.5)
+    }
+
+    @Test fun skyTargetUsesTheShadowByDayAndNothingInTwilight() {
+        val berlin = LatLon(52.52, 13.405); val noon = 1782475200000L // 2026-06-26 12:00 UTC
+        val s = SkyTargets.now(berlin, noon)!!
+        assertEquals(Method.SUN, s.method)
+        assertEquals(180.0, abs(turn(s.heading, Sky.sun(berlin, noon).azimuth)), 1e-6)
+        for (h in 0 until 24 * 60) { val ms = noon + h * 3600000L; val x = SkyTargets.now(berlin, ms) ?: continue
+            assertTrue(x.altitude >= 5 && x.error < 6)
+            if (x.method == Method.MOON) assertTrue(Sky.sun(berlin, ms).altitude < -3) }
+    }
+}

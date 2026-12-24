@@ -10,7 +10,11 @@ data class Tick(
 
 enum class Source { COMPASS, HELD, ALIGNED }
 
-data class Tracked(val heading: Double?, val reading: Reading, val source: Source)
+data class Tracked(
+    val heading: Double?, val reading: Reading, val source: Source,
+    /** The compass on its own, for the double check while an alignment is in use. */
+    val compass: Reading = reading, val compassDifference: Double? = null, val ageSeconds: Double = 0.0,
+)
 
 /**
  * Follows the phone's heading. While the compass is good it learns the offset between the compass and the
@@ -24,9 +28,12 @@ class Tracker {
     /** The compass has swung away from the gyroscope and has not come back. */
     private var disputed = false
 
-    /** The phone is known to point at [trueHeading] right now, from the sun, the moon or the map. */
-    fun align(trueHeading: Double, gyroYaw: Double, seconds: Double, error: Double) {
+    /** The phone is known to point at [trueHeading] right now, from the sun, the moon or the map. Returns how far this is from an earlier alignment. */
+    fun align(trueHeading: Double, gyroYaw: Double, seconds: Double, error: Double): Double? {
+        val before = aligned?.takeIf { seconds - it.seconds <= Quality.HOLD_SECONDS }
+        val difference = before?.let { turn(norm360(gyroYaw + it.offset), trueHeading) }
         aligned = Anchor(norm360(trueHeading - gyroYaw), seconds, error)
+        return difference
     }
 
     /** Forget everything learned, for example after the sensors were off. */
@@ -34,11 +41,18 @@ class Tracker {
 
     fun clearAlignment() { aligned = null }
 
-    fun update(t: Tick, field: MagneticField, bearingError: Double, modelCurrent: Boolean): Tracked {
-        aligned?.let { a ->
-            if (t.gyroYaw == null) return@let
-            return Tracked(norm360(t.gyroYaw + a.offset), Quality.carried(a.error, t.seconds - a.seconds, bearingError, t.settled, t.tilt), Source.ALIGNED)
-        }
+    fun update(t: Tick, field: MagneticField, bearingError: Double, modelCurrent: Boolean, useAlignment: Boolean = true): Tracked {
+        val c = compass(t, field, bearingError, modelCurrent)
+        val a = aligned?.takeIf { useAlignment } ?: return c
+        val heading = norm360((t.gyroYaw ?: return c) + a.offset)
+        val age = t.seconds - a.seconds
+        return Tracked(
+            heading, Quality.carried(a.error, age, bearingError, t.settled, t.tilt), Source.ALIGNED,
+            c.compass, t.compass?.let { turn(heading, it) }, age,
+        )
+    }
+
+    private fun compass(t: Tick, field: MagneticField, bearingError: Double, modelCurrent: Boolean): Tracked {
         // A disputed compass stays disputed: time passing does not make it right.
         if (!disputed) learned?.let { if (t.seconds - it.seconds > Quality.HOLD_SECONDS) learned = null }
         val offset = if (t.compass != null && t.gyroYaw != null) norm360(t.compass - t.gyroYaw) else null
@@ -58,7 +72,7 @@ class Tracker {
             val held = Quality.carried(l.error, t.seconds - l.seconds, bearingError, t.settled, t.tilt)
             if (held.level != Level.BAD) {
                 // Usable, but never green: the compass itself is disturbed.
-                return Tracked(norm360(t.gyroYaw + l.offset), Reading(Level.FAIR, held.error, Problem.INTERFERENCE), Source.HELD)
+                return Tracked(norm360(t.gyroYaw + l.offset), Reading(Level.FAIR, held.error, Problem.INTERFERENCE), Source.HELD, reading)
             }
         }
         return Tracked(t.compass, reading, Source.COMPASS)
