@@ -156,3 +156,12 @@ class AlignmentTest {
             if (x.method == Method.MOON) assertTrue(Sky.sun(berlin, ms).altitude < -3) }
     }
 }
+
+class CityTest {
+    private val munich = app.qibla.location.City("Munich", "DE", LatLon(48.1, 11.6), listOf("ميونخ"), "München")
+
+    @Test fun findsACityByEitherNameAndShowsTheOneForTheLanguage() {
+        for (q in listOf("mun", "munich", "munch")) { assertEquals("München", munich.match(q, "de")); assertEquals("Munich", munich.match(q, "en")) }
+        assertEquals("ميونخ", munich.match("mun", "ar")); assertEquals(null, munich.match("berlin", "de"))
+    }
+}

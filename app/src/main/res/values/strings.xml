@@ -82,7 +82,6 @@
     <string name="guide_check_title">To be more certain</string>
     <string name="guide_check">Use two ways and compare. The app tells you how far apart they are.</string>
     <string name="guide_limits">“May be off by” is an estimate. No phone can promise an exact direction.</string>
-    <string name="other_language">العربية</string>
     <string name="look_arrow">Arrow</string>
     <string name="look_2d">2D</string>
     <string name="look_3d">3D</string>
@@ -184,4 +183,15 @@
     <string name="lic_libraries">The app uses this open-source software. Tap a name to read its licence.</string>
     <string name="location_off">Location is switched off on this phone. Turn it on, or choose a city.</string>
     <string name="clock_unsure">Check that your phone\'s date and time are right. This way depends on them.</string>
+    <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_full">Read the full policy online (English)</string>
+    <string name="privacy_body">Qibla has no account, no ads and no tracking. The developer, Atharun Tayyib, receives no data from the app.\n\nYour location is used only to work out the direction. It stays in memory and is cleared when you leave the app. A city you choose is cleared too, unless you agree to save it.\n\nThe map comes from the internet, from OpenFreeMap. Like any website, that service can see your internet address and which area you are viewing, so it can tell roughly where you are. The arrow, the sun and the moon use no internet.\n\nThese stay on your phone until you remove them or uninstall the app: maps you save, a city you agreed to save, your language and a few display choices.\n\nQuestions: atharun.tayyib@gmail.com</string>
+    <string name="keep_city">Remember my city</string>
+    <string name="keep_saved">Saved city: %1$s</string>
+    <string name="keep_off">Switch this off to delete it from this phone.</string>
+    <string name="keep_choose">Now choose the city to save.</string>
+    <string name="keep_title">Save your city on this phone?</string>
+    <string name="keep_body">The city\'s name and position are stored on this phone only. The next time you open the app, it starts with this city until it finds your location.\n\nAnyone who opens the app on this phone can see it. It stays until you switch it off here or uninstall the app. Your exact location is never saved this way.</string>
+    <string name="keep_yes">Save it</string>
+    <string name="keep_no">Don\'t save</string>
 </resources>

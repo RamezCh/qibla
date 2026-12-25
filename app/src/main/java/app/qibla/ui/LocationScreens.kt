@@ -1,5 +1,18 @@
 package app.qibla.ui
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,7 +52,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun WelcomeScreen(searching: Boolean, locationOn: Boolean, onLocate: () -> Unit, onCity: () -> Unit, onLanguage: () -> Unit) {
+fun WelcomeScreen(searching: Boolean, locationOn: Boolean, onLocate: () -> Unit, onCity: () -> Unit, onPrivacy: () -> Unit, onLanguage: (String) -> Unit) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
@@ -51,28 +64,65 @@ fun WelcomeScreen(searching: Boolean, locationOn: Boolean, onLocate: () -> Unit,
         )
         if (!searching) Button(onLocate, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.use_location)) }
         TextButton(onCity, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.choose_city)) }
-        TextButton(onLanguage, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.other_language)) }
+        LanguageRow(onLanguage)
+        TextButton(onPrivacy, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+/** Every language, named in itself. The one in use is marked. */
+@Composable
+fun LanguageRow(onLanguage: (String) -> Unit) {
+    val current = Language.current(LocalContext.current)
+    Row(Modifier.selectableGroup()) {
+        Language.all.forEach { (tag, name) ->
+            val on = tag == current
+            Text(
+                name, Modifier.clip(CircleShape).selectable(on, role = Role.RadioButton) { onLanguage(tag) }.heightIn(min = 48.dp).padding(horizontal = 16.dp).wrapContentHeight(),
+                color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+            )
+        }
+    }
+}
+
+/** The privacy policy in short, readable offline, with a link to the full one. */
+@Composable
+fun PrivacyScreen(onBack: () -> Unit) {
+    val links = LocalUriHandler.current
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Header(R.string.privacy_title, onBack)
+        Text(stringResource(R.string.privacy_body))
+        TextButton({ runCatching { links.openUri("https://github.com/RamezCh/qibla/blob/main/PRIVACY.md") } }) { Text(stringResource(R.string.privacy_full)) }
     }
 }
 
 @Composable
-fun LocationScreen(places: Places, onLocate: () -> Unit, onBack: () -> Unit, onLanguage: () -> Unit, onCity: (City) -> Unit) {
+fun LocationScreen(places: Places, keep: Boolean, saved: String?, onKeep: (Boolean) -> Unit, onLocate: () -> Unit, onBack: () -> Unit, onCity: (City) -> Unit) {
     var query by remember { mutableStateOf("") }
-    val inArabic = Language.isArabic(LocalContext.current)
-    val found by produceState(emptyList<Pair<String, City>>(), query, inArabic) {
+    val language = Language.current(LocalContext.current)
+    var asking by rememberSaveable { mutableStateOf(false) }
+    if (asking) AlertDialog(
+        { asking = false },
+        confirmButton = { TextButton({ asking = false; onKeep(true) }) { Text(stringResource(R.string.keep_yes)) } },
+        dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.keep_no)) } },
+        title = { Text(stringResource(R.string.keep_title)) }, text = { Text(stringResource(R.string.keep_body)) },
+    )
+    val found by produceState(emptyList<Pair<String, City>>(), query, language) {
         value = withContext(Dispatchers.Default) {
             val q = plain(query.trim())
-            places.cities.asSequence().mapNotNull { c -> c.match(q, inArabic)?.let { it to c } }.take(50).toList()
+            places.cities.asSequence().mapNotNull { c -> c.match(q, language)?.let { it to c } }.take(50).toList()
         }
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.location_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onLanguage) { Text(stringResource(R.string.other_language)) }
-            TextButton(onBack) { Text(stringResource(R.string.back)) }
-        }
+        Header(R.string.location_title, onBack)
         Button(onLocate, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 52.dp)) { Text(stringResource(R.string.use_location)) }
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.search_city)) }, singleLine = true)
+        Row(Modifier.fillMaxWidth().toggleable(keep, role = Role.Switch) { if (it) asking = true else onKeep(false) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(if (saved != null) stringResource(R.string.keep_saved, saved) else stringResource(R.string.keep_city))
+                if (keep) Text(stringResource(if (saved != null) R.string.keep_off else R.string.keep_choose), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(keep, null)
+        }
         LazyColumn(Modifier.weight(1f)) {
             items(found) { (name, c) ->
                 Row(Modifier.fillMaxWidth().clickable { onCity(c.copy(name = name)) }.padding(vertical = 14.dp)) {

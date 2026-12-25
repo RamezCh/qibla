@@ -10,10 +10,13 @@ import java.util.Locale
 
 /** The app's own language choice. Android 13 and newer store it; older versions need our own copy. */
 object Language {
-    fun isArabic(c: Context) = c.resources.configuration.locales[0].language == "ar"
+    /** Each language is named in itself, so everyone can find their own. */
+    val all = listOf("en" to "English", "de" to "Deutsch", "ar" to "العربية")
 
-    fun toggle(a: Activity) {
-        val tag = if (isArabic(a)) "en" else "ar"
+    fun current(c: Context) = c.resources.configuration.locales[0].language.takeIf { l -> all.any { it.first == l } } ?: "en"
+
+    fun set(a: Activity, tag: String) {
+        if (tag == current(a)) return
         if (Build.VERSION.SDK_INT >= 33) a.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tag)
         else { store(a).edit().putString("tag", tag).apply(); a.recreate() }
     }
