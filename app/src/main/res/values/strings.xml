@@ -19,7 +19,7 @@
     <string name="p_expired">The app\'s compass data is out of date. Update the app.</string>
     <string name="place_fix">Current location</string>
     <string name="place_fix_error">Current location, within %1$d m</string>
-    <string name="place_saved">Saved location, %1$s</string>
+    <string name="place_saved">Last known location, %1$s</string>
     <string name="welcome">Find the qibla</string>
     <string name="welcome_body">The direction depends on where you are. It is worked out on this phone. Only the map uses the internet.</string>
     <string name="use_location">Use my location</string>
@@ -46,7 +46,7 @@
     <string name="check_backwards">The phone may have been the wrong way round. Set the direction again.</string>
     <string name="check_other_near">Nearly the same as last time, %1$d° apart.</string>
     <string name="check_other_far">This is %1$d° away from last time. Try again carefully.</string>
-    <string name="sun_steps">1. Stand something straight upright in the sun, like a bottle.\n2. Lay the phone flat next to its shadow.\n3. Turn the phone so its top points the way the shadow falls, away from the bottle.\n4. Tap “My phone is in position”.\n5. Pick up the phone, keep it flat and follow the arrow.</string>
+    <string name="sun_steps">1. Find something thin, straight and upright on level ground, like a pole or a hanging cord. A person\'s shadow is too wide.\n2. Lay the phone flat, with its long edge exactly along one straight side of the shadow. Its top points away from the object.\n3. Tap “My phone is in position”.\n4. Pick up the phone, keep it flat and follow the arrow.</string>
     <string name="moon_steps">1. Stand where you can see the moon.\n2. Hold the phone flat, with the screen facing up.\n3. Turn yourself until you and the top of the phone face the moon. Don\'t lift the phone towards it.\n4. Tap “My phone is in position”.\n5. Follow the arrow.</string>
     <string name="sun_safety">Never look at the sun.</string>
     <string name="map_wall">Street or wall</string>
@@ -77,7 +77,7 @@
     <string name="guide_carry_title">Bring the direction inside</string>
     <string name="guide_carry">You can also set the direction outside or at a window, then walk to where you pray. The app follows your turns for up to two minutes. Keep the app open and the phone flat.</string>
     <string name="guide_compass">Hold the phone flat and turn until the arrow turns green. Works best outdoors, away from cars, metal, magnets and electronics.</string>
-    <string name="guide_sky">Uses the shadow of something upright, like a bottle. Metal and magnets don\'t matter. You need sunshine and a clear shadow. It doesn\'t work around midday when the sun is almost overhead. Never look at the sun.</string>
+    <string name="guide_sky">Uses the shadow of something thin, straight and upright, like a pole or a hanging cord. Lay the phone\'s long edge exactly along the shadow: if it is crooked, the qibla is off by the same angle. Metal and magnets don\'t matter. It doesn\'t work when the sun is very low or almost overhead. Never look at the sun.</string>
     <string name="guide_map">Metal and magnets don\'t matter. Tap “Other ways”, then “Map, street or landmark”. Tap a straight street or wall that you can see. Orange arrows appear on it. Turn the phone so its top points the same way as the arrows, then tap “My phone is in position”. You can stand anywhere near it. You can also choose something far away, like a tower. For that, tap “Set my spot” first, then point the phone at it.</string>
     <string name="guide_check_title">To be more certain</string>
     <string name="guide_check">Use two ways and compare. The app tells you how far apart they are.</string>
@@ -134,7 +134,7 @@
     <string name="way_room">No window needed.</string>
     <string name="way_street_title">Map, street or landmark</string>
     <string name="way_street">When you can see outside.</string>
-    <string name="way_sun">You can use it now, if you see a shadow.</string>
+    <string name="way_sun">You can use it now, if you see a thin, straight shadow.</string>
     <string name="way_sun_no">Not now. The sun is down, too low or too high.</string>
     <string name="way_moon">You can use it now, if you see it.</string>
     <string name="way_moon_no">Not now. The moon is hard to see or in the wrong part of the sky.</string>

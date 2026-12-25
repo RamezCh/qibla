@@ -12,16 +12,18 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.location.LocationRequest
 import android.os.Build
+import app.qibla.core.Age
 import app.qibla.core.Fix
 import app.qibla.core.LatLon
 import app.qibla.core.SteadyPlace
 import java.text.Normalizer
 import java.util.Locale
 
-/** PINNED was set by hand on the map. */
-enum class PlaceKind { FIX, SAVED, CITY, PINNED }
+/** AGED was current earlier in this visit, but no newer report came. PINNED was set by hand on the map. */
+enum class PlaceKind { FIX, AGED, CITY, PINNED }
 
-data class Place(val at: LatLon, val errorMetres: Double, val kind: PlaceKind, val epochMillis: Long, val name: String? = null)
+/** [fixedAt] is on the clock that counts since the phone started, so changing the time doesn't matter. */
+data class Place(val at: LatLon, val errorMetres: Double, val kind: PlaceKind, val fixedAt: Long, val name: String? = null)
 
 data class City(val name: String, val country: String, val at: LatLon, val arabic: List<String> = emptyList()) {
     /** Lower case without accents, so "sao" finds São Paulo. */
@@ -72,7 +74,7 @@ class Places(private val context: Context) {
     fun allowed() = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
         .any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
-    fun choose(city: City) = Place(city.at, CITY_ERROR, PlaceKind.CITY, System.currentTimeMillis(), city.name)
+    fun choose(city: City) = Place(city.at, CITY_ERROR, PlaceKind.CITY, SystemClock.elapsedRealtime(), city.name)
 
     fun forget() { steady = SteadyPlace(); heard.clear() }
 
@@ -82,22 +84,20 @@ class Places(private val context: Context) {
         if (!allowed()) return
         fun offer(l: Location) {
             val fixedAt = l.elapsedRealtimeNanos / 1_000_000
-            val age = (SystemClock.elapsedRealtime() - fixedAt).coerceAtLeast(0)
-            if (l.provider == LocationManager.GPS_PROVIDER && l.time > 0) satelliteMinusUptime = l.time - fixedAt
-            if (!l.hasAccuracy()) return
+            val age = SystemClock.elapsedRealtime() - fixedAt
+            if (l.provider == LocationManager.GPS_PROVIDER && l.time > 0 && age >= 0) satelliteMinusUptime = l.time - fixedAt
+            // An old location is never shown, not even while waiting for a new one: it may be far from here.
+            if (!l.hasAccuracy() || Age.ofNew(fixedAt, SystemClock.elapsedRealtime()) == null) return
             // One source at a time: the phone's own combination first, then satellites, then Wi-Fi and cell towers.
             val seconds = l.elapsedRealtimeNanos / 1e9
             val rank = when (l.provider) { "fused" -> 0; LocationManager.GPS_PROVIDER -> 1; else -> 2 }
             heard[rank] = seconds
             if (heard.any { (r, s) -> r < rank && seconds - s < 30 }) return
-            // An old location may be far from here by now, for example after a flight.
-            val moved = (age - RECENT).coerceAtLeast(0) * METRES_PER_MILLI
-            val f = steady.offer(Fix(LatLon(l.latitude, l.longitude), l.accuracy + moved, seconds))
-            val kind = if (age < RECENT) PlaceKind.FIX else PlaceKind.SAVED
-            onPlace(Place(f.at, f.error, kind, System.currentTimeMillis() - age))
+            val f = steady.offer(Fix(LatLon(l.latitude, l.longitude), l.accuracy.toDouble(), seconds))
+            onPlace(Place(f.at, f.error, PlaceKind.FIX, fixedAt))
         }
         val providers = manager.allProviders.filter { it != LocationManager.PASSIVE_PROVIDER }
-        providers.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }?.let(::offer)
+        providers.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.elapsedRealtimeNanos }?.let(::offer)
         val l = object : LocationListener {
             override fun onLocationChanged(location: Location) = offer(location)
             override fun onProviderEnabled(provider: String) = Unit
@@ -117,5 +117,5 @@ class Places(private val context: Context) {
 
     fun stop() { listener?.let(manager::removeUpdates); listener = null }
 
-    private companion object { const val CITY_ERROR = 15_000.0; const val RECENT = 10 * 60_000L; const val METRES_PER_MILLI = 50_000.0 / 3_600_000 }
+    private companion object { const val CITY_ERROR = 15_000.0 }
 }

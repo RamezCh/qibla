@@ -20,12 +20,12 @@ A simple Android app that shows the direction of the qibla, with or without inte
 
 ## Four ways to find it
 
-![Compass: turn until the arrow is green. Sun: point the phone the way a shadow falls. Moon: face the moon. Map: tap a wall, street or landmark, then point the phone to match.](docs/images/ways.svg)
+![Compass: turn until the arrow is green. Sun: lay the long edge along a thin, straight shadow. Moon: face the moon. Map: tap a wall, street or landmark, then point the phone to match.](docs/images/ways.svg)
 
 | Way | Good for | Works offline | Disturbed by metal or magnets |
 |---|---|---|---|
 | **Compass** | A quick answer, away from metal | Yes | Yes, and the app warns you when it notices |
-| **Sun** | A clear day, using a shadow | Yes | No |
+| **Sun** | A clear day, using the shadow of something thin and straight, like a pole | Yes | No |
 | **Moon** | A clear night | Yes | No |
 | **Map** | Indoors, or near metal | In areas you saved | No |
 

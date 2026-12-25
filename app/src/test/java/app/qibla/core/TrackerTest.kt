@@ -47,6 +47,21 @@ class TrackerTest {
     }
 }
 
+class AgeTest {
+    private val hour = 3_600_000L
+
+    @Test fun lastNightsLocationIsNeverUsed() {
+        val now = 100 * hour
+        assertEquals(null, Age.ofNew(now - 15 * hour, now)); assertEquals(null, Age.ofNew(now - 3 * 60_000, now))
+        assertEquals(20_000L, Age.ofNew(now - 20_000, now)); assertEquals(0L, Age.ofNew(now + 200, now))
+        assertEquals(null, Age.ofNew(now + hour, now)) // counted from before the phone restarted
+    }
+
+    @Test fun uncertaintyGrowsOnceALocationIsOld() {
+        assertEquals(0.0, Age.moved(60_000), 0.0); assertEquals(50_000.0, Age.moved(hour + Age.CURRENT), 1.0)
+    }
+}
+
 class ReviewTest {
     private val field = Magnetic.field(LatLon(52.52, 13.405), 0.0, 2026.98)
     private val clean = CompassSample(field.strength, field.dip, 2.0, null, true, null)
