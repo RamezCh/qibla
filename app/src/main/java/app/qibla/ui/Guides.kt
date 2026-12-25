@@ -60,10 +60,12 @@ fun GuideClip(clip: Clip, height: Dp = 200.dp) {
                 phone(Offset(x, 62 * u), -80f * (1 - go), phone, u)
             }
             Clip.SHADOW -> {
-                drawLine(soft, Offset(x - 18 * u, 84 * u), Offset(x - 18 * u, 10 * u), 7 * u, StrokeCap.Round)
-                drawCircle(ink, 5 * u, Offset(x - 18 * u, 88 * u))
-                drawCircle(Color(0xFFE5B32E), 6 * u, Offset(x - 60 * u, 92 * u))
-                phone(Offset(x + (4 + 26 * (1 - go)) * u, 55 * u), 55f * (1 - go), phone, u)
+                // A thin pole seen from above. The phone's long edge ends up exactly along its shadow.
+                drawLine(soft, Offset(x - 18 * u, 76 * u), Offset(x - 18 * u, 2 * u), 4 * u)
+                drawCircle(ink, 3 * u, Offset(x - 18 * u, 76 * u))
+                drawCircle(Color(0xFFE5B32E), 6 * u, Offset(x - 18 * u, 93 * u))
+                phone(Offset(x + (-2 + 32 * (1 - go)) * u, 38 * u), 55f * (1 - go), phone, u)
+                if (done > 0) drawLine(orange.copy(alpha = done), Offset(x - 15.4f * u, 13 * u), Offset(x - 15.4f * u, 63 * u), 2.4f * u)
             }
             Clip.MOON -> {
                 drawCircle(ink, 7 * u, Offset(x, 9 * u))

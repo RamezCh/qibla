@@ -1,5 +1,6 @@
 package app.qibla.ui
 
+import android.os.SystemClock
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -149,7 +150,7 @@ fun placeText(state: UiState): String {
         PlaceKind.CITY -> p.name.orEmpty()
         PlaceKind.FIX -> stringResource(R.string.place_fix)
         PlaceKind.PINNED -> stringResource(R.string.place_pinned)
-        PlaceKind.SAVED -> stringResource(R.string.place_saved, DateUtils.getRelativeTimeSpanString(p.epochMillis).toString())
+        PlaceKind.AGED -> { val now = SystemClock.elapsedRealtime(); stringResource(R.string.place_saved, DateUtils.getRelativeTimeSpanString(p.fixedAt, now, DateUtils.MINUTE_IN_MILLIS).toString()) }
     }
 }
 

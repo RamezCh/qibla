@@ -183,7 +183,7 @@ class MapAreas(private val context: Context) {
 
     companion object {
         const val STYLE = "https://tiles.openfreemap.org/styles/positron"
-        private const val USER_AGENT = "QiblaApp/0.8 (Android; app.qibla)"
+        private const val USER_AGENT = "QiblaApp/0.9 (Android; app.qibla)"
         private const val HALF_SIZE = 5_000.0
         // OpenFreeMap's limits for one offline download.
         private const val MAX_BYTES = 50_000_000L

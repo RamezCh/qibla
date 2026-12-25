@@ -7,11 +7,11 @@ android {
     namespace = "app.qibla"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
-        applicationId = "app.qibla"
+        applicationId = "io.github.ramezch.qibla"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.8"
+        versionCode = 9
+        versionName = "0.9"
     }
     buildFeatures { compose = true }
     // An encrypted block only Google can read; F-Droid refuses it.

@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.qibla.core.Advice
+import app.qibla.core.Age
 import app.qibla.core.Bearing
 import app.qibla.core.Conditions
 import app.qibla.core.Geo
@@ -94,8 +95,8 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Nothing about where the person was outlives a visit to the app. */
     private fun forget() {
-        places.forget(); field = null
-        _state.update { it.copy(place = null, qibla = null, way = null, sun = null, moon = null, advice = null, mapReady = false) }
+        places.forget(); field = null; tracker.reset()
+        _state.update { it.copy(place = null, qibla = null, way = null, alignedBy = null, alignmentDifference = null, tracked = null, turn = null, aligned = false, sun = null, moon = null, advice = null, mapReady = false) }
     }
 
     fun resume() {
@@ -108,6 +109,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Things that change slowly: the sky, the connection and the advice. */
     fun refresh() {
+        ageLocation()
         val s = _state.value
         _state.update { it.copy(locationOn = places.switchedOn(), clockUnsure = places.clockUnsure()) }
         val place = s.place ?: return
@@ -118,6 +120,14 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
             s.tracked?.compass?.level ?: Level.BAD, sun.altitude, moon.altitude, Sky.moonIllumination(now), ready, place.kind == PlaceKind.PINNED || place.kind == PlaceKind.FIX && place.errorMetres < 100,
         ))
         _state.update { it.copy(sun = SkyTargets.sun(place.at, now), moon = SkyTargets.moon(place.at, now), advice = advice, mapReady = ready) }
+    }
+
+    /** Without new reports, "current" stops being true: first say how old the location is, then drop it. */
+    private fun ageLocation() {
+        val p = _state.value.place?.takeIf { it.kind == PlaceKind.FIX || it.kind == PlaceKind.AGED } ?: return
+        val age = SystemClock.elapsedRealtime() - p.fixedAt
+        if (age > Age.DROP) forget()
+        else if (age > Age.CURRENT) setPlace(p.copy(kind = PlaceKind.AGED, errorMetres = maxOf(p.errorMetres, Age.moved(age))))
     }
 
     fun show(look: Look) { looks.edit().putString("look", look.name).apply(); _state.update { it.copy(look = look) } }
@@ -161,13 +171,13 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun useMyLocation() {
-        _state.update { it.copy(locationAllowed = places.allowed(), place = it.place?.takeIf { p -> p.kind != PlaceKind.CITY }?.let { p -> if (p.kind == PlaceKind.PINNED) p.copy(kind = PlaceKind.SAVED) else p }) }
+        _state.update { it.copy(locationAllowed = places.allowed(), place = it.place?.takeIf { p -> p.kind == PlaceKind.FIX }) }
         places.start(::located)
     }
 
     /** The person marked their own spot on the map. */
     fun pin(at: LatLon) {
-        setPlace(Place(at, PIN_ERROR, PlaceKind.PINNED, System.currentTimeMillis()))
+        setPlace(Place(at, PIN_ERROR, PlaceKind.PINNED, SystemClock.elapsedRealtime()))
         places.start(::located)
         refresh()
     }
@@ -213,7 +223,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         _state.value = s.copy(tilt = t.tilt, tracked = tracked, turn = turn, aligned = turn != null && Quality.aligned(tracked.reading, turn))
     }
 
-    private companion object { const val SAME_PLACE = 10_000.0; const val PIN_ERROR = 15.0; const val LEFT_PIN = 2_000.0; const val AWAY = 5 * 60_000L }
+    private companion object { const val SAME_PLACE = 10_000.0; const val PIN_ERROR = 15.0; const val LEFT_PIN = 2_000.0; const val AWAY = Age.CURRENT }
 
     override fun onCleared() { sensors.stop(); places.stop() }
 }
