@@ -26,14 +26,22 @@ android {
         keyAlias = "upload"
         keyPassword = signing.getProperty("password")
     }
-    buildTypes { release { signingConfig = signingConfigs.findByName("upload") } }
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("upload")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
     // Google Play would otherwise leave out Arabic on phones set to English, and the app's own language button would do nothing.
     bundle { language { enableSplit = false } }
     dependenciesInfo { includeInApk = false } // an encrypted block only Google can read
     androidResources { generateLocaleConfig = true }
     packaging { jniLibs { useLegacyPackaging = true } } // compressed, so the file is small enough to share
-    // One small file per phone type; current phones use arm64-v8a.
-    splits { abi { isEnable = true; reset(); include("arm64-v8a", "armeabi-v7a", "x86_64"); isUniversalApk = false } }
+    // One small file per phone type; current phones use arm64-v8a. A bundle does this by itself and can't be built with splits on.
+    val bundling = gradle.startParameter.taskNames.any { "bundle" in it.lowercase() }
+    splits { abi { isEnable = !bundling; reset(); include("arm64-v8a", "armeabi-v7a", "x86_64"); isUniversalApk = false } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
