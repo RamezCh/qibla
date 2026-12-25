@@ -64,6 +64,9 @@ data class UiState(
     /** Progress of the three calibration movements while that screen is open. */
     val calibrating: List<Float>? = null,
     val everCalibrated: Boolean = false,
+    /** The person agreed that a chosen city is kept on the phone. */
+    val keepCity: Boolean = false,
+    val savedCity: String? = null,
     val advice: Advice? = null,
     val mapReady: Boolean = false,
     val hasGyroscope: Boolean = true,
@@ -91,19 +94,20 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(UiState(zones = looks.getBoolean("zones", true), toured = looks.getBoolean("toured", false), everCalibrated = looks.getBoolean("calibrated", false), look = Look.entries.firstOrNull { it.name == looks.getString("look", null) } ?: Look.ARROW, locationAllowed = places.allowed(), hasGyroscope = sensors.hasGyroscope))
     val state: StateFlow<UiState> = _state
 
-    private var leftAt = 0L
-
-    /** Nothing about where the person was outlives a visit to the app. */
+    /** Nothing about where the person was outlives a visit to the app, except a city they agreed to save. */
     private fun forget() {
         places.forget(); field = null; tracker.reset()
-        _state.update { it.copy(place = null, qibla = null, way = null, alignedBy = null, alignmentDifference = null, tracked = null, turn = null, aligned = false, sun = null, moon = null, advice = null, mapReady = false) }
+        _state.update { it.copy(place = null, qibla = null, way = null, alignedBy = null, alignmentDifference = null, tracked = null, turn = null, aligned = false, sun = null, moon = null, advice = null, mapReady = false, keepCity = false, savedCity = null) }
     }
 
     fun resume() {
-        if (leftAt != 0L && SystemClock.elapsedRealtime() - leftAt > KEEP_CITY) forget()
-        leftAt = 0
         _state.update { it.copy(locationAllowed = places.allowed()) }
-        if (_state.value.place?.kind != PlaceKind.CITY) places.start(::located)
+        // A saved city shows at once. The phone's own location replaces it as soon as it is found, because the person may have travelled.
+        val saved = places.savedCity()
+        val opening = _state.value.place == null
+        if (saved != null) _state.update { it.copy(keepCity = true, savedCity = saved.name) }
+        if (opening && saved != null) setPlace(places.choose(saved))
+        if (opening || _state.value.place?.kind != PlaceKind.CITY) places.start(::located)
         sensors.start()
         ticker = viewModelScope.launch { while (isActive) { refresh(); delay(1000) } }
     }
@@ -129,11 +133,18 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         if (SystemClock.elapsedRealtime() - p.fixedAt > Age.TELL) setPlace(p.copy(kind = PlaceKind.AGED))
     }
 
-    /** The app was minimized or closed, or the screen went off. The next visit finds the location again. A chosen city names itself, so it may stay a while. */
-    fun left() {
-        leftAt = SystemClock.elapsedRealtime()
-        if (_state.value.place?.kind != PlaceKind.CITY) forget()
+    /** The app was minimized or closed, or the screen went off. The next visit finds the location again. */
+    fun left() = forget()
+
+    /** Keep the chosen city on the phone, after the person agreed, or delete it. */
+    fun keepCity(keep: Boolean) {
+        if (!keep) places.removeSaved()
+        _state.update { it.copy(keepCity = keep, savedCity = null) }
+        val p = _state.value.place
+        if (keep && p?.kind == PlaceKind.CITY && p.name != null) remember(p.name, p.at)
     }
+
+    private fun remember(name: String, at: LatLon) { places.save(name, at); _state.update { it.copy(savedCity = name) } }
 
     fun show(look: Look) { looks.edit().putString("look", look.name).apply(); _state.update { it.copy(look = look) } }
 
@@ -170,7 +181,9 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         tracker.reset() // the phone may have moved while the gyroscope was off
     }
 
-    fun choose(city: City) { places.stop(); setPlace(places.choose(city))
+    fun choose(city: City) {
+        places.stop(); setPlace(places.choose(city))
+        if (_state.value.keepCity) remember(city.name, city.at)
         refresh()
     }
 
@@ -227,7 +240,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         _state.value = s.copy(tilt = t.tilt, tracked = tracked, turn = turn, aligned = turn != null && Quality.aligned(tracked.reading, turn))
     }
 
-    private companion object { const val SAME_PLACE = 10_000.0; const val PIN_ERROR = 15.0; const val LEFT_PIN = 2_000.0; const val KEEP_CITY = 60 * 60_000L }
+    private companion object { const val SAME_PLACE = 10_000.0; const val PIN_ERROR = 15.0; const val LEFT_PIN = 2_000.0 }
 
     override fun onCleared() { sensors.stop(); places.stop() }
 }

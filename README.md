@@ -2,7 +2,7 @@
 
 [![Build and test](https://github.com/RamezCh/qibla/actions/workflows/build.yml/badge.svg)](https://github.com/RamezCh/qibla/actions/workflows/build.yml) [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0B6B50)](LICENSE)
 
-A simple Android app that shows the direction of the qibla, with or without internet, in English and Arabic. It tells you when a reading can't be trusted and offers another way.
+A simple Android app that shows the direction of the qibla, with or without internet, in English, German and Arabic. It tells you when a reading can't be trusted and offers another way.
 
 <p>
   <img src="docs/images/arrow.png" width="24%" alt="A green arrow and the words: You are facing the qibla">
@@ -42,7 +42,7 @@ The app is still being tested on real phones. If it points the wrong way for you
 
 ## Private by design
 
-No account, no ads, no tracking. Your location is never stored, and never sent to the developer. The map service sees which area you view when you open the map. Details are in the [privacy policy](PRIVACY.md).
+No account, no ads, no tracking. Your location is never sent to the developer, and it is cleared when you leave the app. Only maps you save, and a city you agree to save, stay on your phone. While the map is shown, the map service sees which area you view. Details are in the [privacy policy](PRIVACY.md).
 
 ## Build it yourself
 

@@ -1,7 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// The key for Google Play is kept outside the project. Without it everything else still builds.
+val signing = file("${System.getProperty("user.home")}/.qibla-signing/upload.properties").takeIf { it.exists() }
+    ?.let { f -> Properties().apply { f.inputStream().use(::load) } }
 
 android {
     namespace = "app.qibla"
@@ -9,13 +15,21 @@ android {
     defaultConfig {
         applicationId = "io.github.ramezch.qibla"
         minSdk = 26
-        targetSdk = 37
-        versionCode = 10
-        versionName = "0.9.1"
+        targetSdk = 36
+        versionCode = 11
+        versionName = "0.9.2"
     }
     buildFeatures { compose = true }
-    // An encrypted block only Google can read; F-Droid refuses it.
-    dependenciesInfo { includeInApk = false; includeInBundle = false }
+    if (signing != null) signingConfigs.create("upload") {
+        storeFile = file("${System.getProperty("user.home")}/.qibla-signing/upload.jks")
+        storePassword = signing.getProperty("password")
+        keyAlias = "upload"
+        keyPassword = signing.getProperty("password")
+    }
+    buildTypes { release { signingConfig = signingConfigs.findByName("upload") } }
+    // Google Play would otherwise leave out Arabic on phones set to English, and the app's own language button would do nothing.
+    bundle { language { enableSplit = false } }
+    dependenciesInfo { includeInApk = false } // an encrypted block only Google can read
     androidResources { generateLocaleConfig = true }
     packaging { jniLibs { useLegacyPackaging = true } } // compressed, so the file is small enough to share
     // One small file per phone type; current phones use arm64-v8a.
@@ -36,3 +50,6 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0") // the version MapLibre uses
     testImplementation("junit:junit:4.13.2")
 }
+
+// Google Play compresses downloads itself, and uncompressed libraries start faster.
+androidComponents { onVariants(selector().withBuildType("release")) { it.packaging.jniLibs.useLegacyPackaging.set(false) } }

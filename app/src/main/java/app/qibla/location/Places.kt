@@ -25,14 +25,15 @@ enum class PlaceKind { FIX, AGED, CITY, PINNED }
 /** [fixedAt] is on the clock that counts since the phone started, so changing the time doesn't matter. */
 data class Place(val at: LatLon, val errorMetres: Double, val kind: PlaceKind, val fixedAt: Long, val name: String? = null)
 
-data class City(val name: String, val country: String, val at: LatLon, val arabic: List<String> = emptyList()) {
+data class City(val name: String, val country: String, val at: LatLon, val arabic: List<String> = emptyList(), val german: String? = null) {
     /** Lower case without accents, so "sao" finds São Paulo. */
     val key = plain(name)
     private val arabicKeys = arabic.map(::plain)
+    private val germanKey = german?.let(::plain)
 
     /** The name to show for this search, or null when it does not match. An Arabic search shows the spelling that matched. */
-    fun match(q: String, inArabic: Boolean = false): String? {
-        if (key.startsWith(q)) return if (inArabic) arabic.firstOrNull() ?: name else name
+    fun match(q: String, language: String = "en"): String? {
+        if (key.startsWith(q) || germanKey?.startsWith(q) == true) return when (language) { "ar" -> arabic.firstOrNull(); "de" -> german; else -> null } ?: name
         return arabicKeys.indexOfFirst { it.startsWith(q) }.takeIf { it >= 0 }?.let { arabic[it] }
     }
 }
@@ -44,7 +45,10 @@ fun plain(s: String): String =
         // Arabic spellings that people mix.
         .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي').replace("ـ", "")
 
-/** Location from the phone itself (GPS works without internet) or a chosen city. It is kept in memory only, never written to storage. */
+/**
+ * Location from the phone itself (GPS works without internet) or a chosen city. The phone's location is kept in memory only.
+ * A chosen city is written to storage only after the person has agreed to it.
+ */
 class Places(private val context: Context) {
     private val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     private var listener: LocationListener? = null
@@ -67,7 +71,7 @@ class Places(private val context: Context) {
     /** Largest cities first. Data: GeoNames, CC BY 4.0. */
     val cities: List<City> by lazy {
         context.assets.open("cities.tsv").bufferedReader().useLines { lines ->
-            lines.map { it.split('\t') }.map { City(it[0], it[1], LatLon(it[2].toDouble(), it[3].toDouble()), it[4].split('|').filter(String::isNotEmpty)) }.toList()
+            lines.map { it.split('\t') }.map { City(it[0], it[1], LatLon(it[2].toDouble(), it[3].toDouble()), it[4].split('|').filter(String::isNotEmpty), it.getOrNull(5)) }.toList()
         }
     }
 
@@ -75,6 +79,17 @@ class Places(private val context: Context) {
         .any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
     fun choose(city: City) = Place(city.at, CITY_ERROR, PlaceKind.CITY, SystemClock.elapsedRealtime(), city.name)
+
+    private val store = context.getSharedPreferences("city", Context.MODE_PRIVATE)
+
+    /** The city the person agreed to keep. */
+    fun savedCity(): City? = store.getString("city", null)?.split('\t')?.takeIf { it.size == 3 }?.let { (name, lat, lon) ->
+        City(name, "", LatLon(lat.toDoubleOrNull() ?: return null, lon.toDoubleOrNull() ?: return null))
+    }
+
+    fun save(name: String, at: LatLon) = store.edit().putString("city", "$name\t${at.lat}\t${at.lon}").apply()
+
+    fun removeSaved() = store.edit().clear().apply()
 
     fun forget() { steady = SteadyPlace(); heard.clear() }
 

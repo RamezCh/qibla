@@ -87,19 +87,21 @@ fun WaysScreen(state: UiState, onWay: (Way) -> Unit, onCompass: () -> Unit, onBa
 }
 
 @Composable
-fun MenuScreen(state: UiState, areas: MapAreas, onPlace: () -> Unit, onCalibrate: () -> Unit, onGuide: () -> Unit, onTour: () -> Unit, onLicences: () -> Unit, onLanguage: () -> Unit, onAreasChanged: () -> Unit, onBack: () -> Unit) {
+fun MenuScreen(state: UiState, areas: MapAreas, onPlace: () -> Unit, onCalibrate: () -> Unit, onGuide: () -> Unit, onTour: () -> Unit, onLicences: () -> Unit, onPrivacy: () -> Unit, onLanguage: (String) -> Unit, onAreasChanged: () -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Header(R.string.menu, onBack)
         Item(R.string.tour_title, stringResource(R.string.menu_tour), onClick = onTour)
         Item(R.string.location_title, placeText(state), onClick = onPlace)
         Item(R.string.cal_title, stringResource(R.string.menu_compass), onClick = onCalibrate)
         Item(R.string.which, stringResource(R.string.menu_guide), onClick = onGuide)
-        Item(R.string.menu_language, stringResource(R.string.other_language), onClick = onLanguage)
+        Item(R.string.menu_language, null, onClick = null)
+        LanguageRow(onLanguage)
         Item(R.string.menu_numbers, numbers(state), onClick = null)
         state.place?.let { p ->
             Item(R.string.menu_offline, null, onClick = null)
             Column(Modifier.padding(horizontal = 16.dp)) { SaveRow(areas, p.at, onAreasChanged) }
         }
+        Item(R.string.privacy_title, null, onClick = onPrivacy)
         Item(R.string.lic_title, null, onClick = onLicences)
     }
 }

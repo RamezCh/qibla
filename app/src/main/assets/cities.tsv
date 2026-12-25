@@ -1,7 +1,7 @@
 Shanghai	CN	31.2222	121.4581	شانغهاي
 Chongqing	CN	29.5603	106.5577	تشونغتشينغ
 Chengdu	CN	30.6667	104.0667	تشنغدو
-Beijing	CN	39.9075	116.3972	بكين|بيكين
+Beijing	CN	39.9075	116.3972	بكين|بيكين	Peking
 Guangzhou	CN	23.1167	113.2500	غوانزو
 Shenzhen	CN	22.5455	114.0683	شينزين
 Kinshasa	CD	-4.3276	15.3136	كينشاسا
@@ -14,17 +14,17 @@ Lahore	PK	31.5580	74.3507	لاهور
 Xi’an	CN	34.2583	108.9286	شيآن
 Mumbai	IN	19.0728	72.8826	بومباي|ممبئي|مومباى|مومباي
 São Paulo	BR	-23.5475	-46.6361	ساو باولو
-Mexico City	MX	19.4285	-99.1277	مدينة مكسيكو
+Mexico City	MX	19.4285	-99.1277	مدينة مكسيكو	Mexiko-Stadt
 Hangzhou	CN	30.2936	120.1614	هانغتشو
-Karachi	PK	24.8608	67.0104	كاراتشى|كراتشي
+Karachi	PK	24.8608	67.0104	كاراتشى|كراتشي	Karatschi
 Delhi	IN	28.6519	77.2315	دلهي|دهلي|ديلهى
-Moscow	RU	55.7520	37.6178	موسكو
+Moscow	RU	55.7520	37.6178	موسكو	Moskau
 Dhaka	BD	23.7104	90.4074	داكا|دكا
 Seoul	KR	37.5660	126.9784	سئول|سيول
 Harbin	CN	45.7500	126.6500	هاربن
-Tokyo	JP	35.6895	139.6917	توكيو|طوكيو
+Tokyo	JP	35.6895	139.6917	توكيو|طوكيو	Tokio
 Dongguan	CN	23.0180	113.7487	دونغقوان
-Cairo	EG	30.0626	31.2497	القاهرة|قاهره
+Cairo	EG	30.0626	31.2497	القاهرة|قاهره	Kairo
 Hefei	CN	31.8639	117.2808	خفي
 Johannesburg	ZA	-26.2023	28.0436	جوهانسبرج|جوهانسبرغ
 Weifang	CN	36.7100	119.1019	
@@ -42,10 +42,10 @@ Lima	PE	-12.0432	-77.0282	لىما|ليما
 Bogotá	CO	4.6097	-74.0817	بوجوتا|بوغوتا
 Dalian	CN	38.9122	121.6022	داليان
 Hong Kong	HK	22.2783	114.1747	هونج كونج|هونغ كونغ
-Baghdad	IQ	33.3406	44.4009	بغداد
+Baghdad	IQ	33.3406	44.4009	بغداد	Bagdad
 Wuzhong	CN	37.9867	106.2010	
 Qingdao	CN	36.0649	120.3804	تشينغداو
-Tehran	IR	35.6944	51.4215	تهران|تهرون|طهران
+Tehran	IR	35.6944	51.4215	تهران|تهرون|طهران	Teheran
 Yantai	CN	37.4765	121.4408	
 Hyderabad	IN	17.3840	78.4564	
 Rio de Janeiro	BR	-22.9064	-43.1822	ريو دى جانيرو|ريو دي جانيرو
@@ -59,10 +59,10 @@ Shijiazhuang	CN	38.0414	114.4786	شيجياتشوانغ
 Changchun	CN	43.8800	125.3228	تشانغتشون
 Pudong	CN	31.2400	121.5009	
 Sydney	AU	-33.8678	151.2073	سيدنى|سيدني
-Singapore	SG	1.2897	103.8501	سنغافورة
+Singapore	SG	1.2897	103.8501	سنغافورة	Singapur
 Melbourne	AU	-37.8140	144.9633	ملبورن
 Dar es Salaam	TZ	-6.8235	39.2695	دار السلام|دارالسلام
-Saint Petersburg	RU	59.9386	30.3141	سانت بطرسبرغ
+Saint Petersburg	RU	59.9386	30.3141	سانت بطرسبرغ	Sankt Petersburg
 Taiyuan	CN	37.8694	112.5603	تاي يوان
 Alexandria	EG	31.2018	29.9158	اسكندريه|الإسكندرية
 Bangkok	TH	13.7540	100.5014	بانكوك
@@ -71,9 +71,9 @@ Santiago	CL	-33.4569	-70.6483	سانتياغو
 Cape Town	ZA	-33.9258	18.4232	كيب تاون
 Peshawar	PK	34.0080	71.5785	بيشاور
 Zibo	CN	36.7906	118.0633	زيبو
-Jeddah	SA	21.4901	39.1862	جدة|جده
+Jeddah	SA	21.4901	39.1862	جدة|جده	Dschidda
 Chennai	IN	13.0878	80.2785	تشيناي
-Kolkata	IN	22.5626	88.3630	كلكتا|كولكاتا
+Kolkata	IN	22.5626	88.3630	كلكتا|كولكاتا	Kalkutta
 Xiamen	CN	24.4798	118.0819	شيامن
 Surat	IN	21.1959	72.8302	
 Yangzhou	CN	32.3972	119.4358	يانغتشو
@@ -87,12 +87,12 @@ Wuxi	CN	31.5689	120.2886	ووشي
 Giza	EG	30.0094	31.2086	الجيزة
 Lanzhou	CN	36.0570	103.8399	لان جو|لانتشو
 Bamako	ML	12.6091	-7.9752	باماكو
-Riyadh	SA	24.6877	46.7219	الرياض|رىياد|رياض
+Riyadh	SA	24.6877	46.7219	الرياض|رىياد|رياض	Riad
 Fuzhou	CN	26.0614	119.3061	فو جو|فوجو|فوزهو
 Ürümqi	CN	43.8010	87.6005	أورومتشي
 New Taipei City	TW	25.0620	121.4570	
 Chattogram	BD	22.3384	91.8317	شيتاجونج|شيتاغونغ
-Addis Ababa	ET	9.0250	38.7469	أديس أبابا
+Addis Ababa	ET	9.0250	38.7469	أديس أبابا	Addis Abeba
 Zaozhuang	CN	34.8647	117.5542	
 Zhongshan	CN	22.5231	113.3791	
 Shantou	CN	23.3549	116.6788	شانتو|شانتوؤ
@@ -128,7 +128,7 @@ Surabaya	ID	-7.2492	112.7508	سورابايا
 Incheon	KR	37.4565	126.7052	إنتشون
 Haikou	CN	20.0342	110.3465	هايكو
 Caracas	VE	10.4880	-66.8792	كاراكاس
-Kyiv	UA	50.4547	30.5238	كييف
+Kyiv	UA	50.4547	30.5238	كييف	Kiew
 İzmir	TR	38.4127	27.1384	إزمير|ازمير
 Huizhou	CN	23.1115	114.4152	
 Buenos Aires	AR	-34.6131	-58.3772	بوينس آيرس|بوينوس ايريس
@@ -158,7 +158,7 @@ Bekasi	ID	-6.2349	106.9896	بيكاسي
 Dakar	SN	14.6937	-17.4441	داكار
 Haiphong	VN	20.8648	106.6834	هايفونج|هايفونغ
 Yunfu	CN	22.9279	112.0381	
-Mogadishu	SO	2.0371	45.3438	مقديشو|مقديشيو
+Mogadishu	SO	2.0371	45.3438	مقديشو|مقديشيو	Mogadischu
 Kumasi	GH	6.6885	-1.6244	كوماسي
 Bandung	ID	-6.9222	107.6069	باندونج
 Gujranwala	PK	32.1557	74.1870	
@@ -171,11 +171,11 @@ Fortaleza	BR	-3.7172	-38.5431	فورتالزا|فورتاليزا
 Cali	CO	3.4305	-76.5199	كالي
 Perth	AU	-31.9522	115.8614	بيرث
 Daegu	KR	35.8710	128.6012	دائجو|ديغو
-Algiers	DZ	36.7323	3.0875	ئالجىر|الجزائر|الجزائر العاصمة|الجزيره
+Algiers	DZ	36.7323	3.0875	ئالجىر|الجزائر|الجزائر العاصمة|الجزيره	Algier
 Nanchang	CN	28.6840	115.8531	نانتشانغ
 Baku	AZ	40.3777	49.8920	باكو
 Nagoya	JP	35.1815	136.9064	ناغويا
-Rome	IT	41.8919	12.5113	رم|روم|روما|رىم
+Rome	IT	41.8919	12.5113	رم|روم|روما|رىم	Rom
 Queens	US	40.6815	-73.8365	
 Houston	US	29.7633	-95.3633	هيوستن
 Mashhad	IR	36.2981	59.6057	سناباد|مشهد
@@ -191,7 +191,7 @@ Zhuhai	CN	22.2769	113.5678	زوهاي
 Santo Domingo	DO	18.4719	-69.8923	
 Lomé	TG	6.1287	1.2215	لوم|لومه|لومي|لوميه
 Multan	PK	30.1968	71.4782	
-Havana	CU	23.1330	-82.3830	هافانا|هاوانا
+Havana	CU	23.1330	-82.3830	هافانا|هاوانا	Havanna
 Depok	ID	-6.4000	106.8186	
 Ordos	CN	39.6086	109.7816	
 Paris	FR	48.8534	2.3488	باريس
@@ -210,10 +210,10 @@ Medellín	CO	6.2450	-75.5715	ميديللين|ميديلين
 Puning	CN	23.3107	116.1687	
 Indore	IN	22.7179	75.8333	إندور|اندور
 Brazzaville	CG	-4.2661	15.2832	برازافيل
-Tashkent	UZ	41.2647	69.2163	تاشقند|تاشكند|طشقند
+Tashkent	UZ	41.2647	69.2163	تاشقند|تاشكند|طشقند	Taschkent
 Ganzhou	CN	25.8466	114.9326	
 Almaty	KZ	43.2525	76.9115	ألماتي
-Khartoum	SD	15.5518	32.5324	ااالخرطوم|خارطوم|خرطوم
+Khartoum	SD	15.5518	32.5324	ااالخرطوم|خارطوم|خرطوم	Khartum
 Hamburg	DE	53.5507	9.9930	هامبورغ
 Sapporo	JP	43.0667	141.3500	سابورو
 Songjiang	CN	31.0344	121.2233	
@@ -228,7 +228,7 @@ Beirut	LB	33.8933	35.5016	بيروت
 Jieyang	CN	23.5418	116.3658	
 Jilin	CN	43.8465	126.5608	
 Jiading	CN	31.3858	121.2446	
-Bucharest	RO	44.4323	26.1063	بخارست|بوخارست
+Bucharest	RO	44.4323	26.1063	بخارست|بوخارست	Bukarest
 Camayenne	GN	9.5350	-13.6878	
 Kakamega	KE	0.2842	34.7523	
 Shangqiu	CN	34.4143	115.6561	
@@ -264,14 +264,14 @@ Tai’an	CN	36.1853	117.1200
 Rasapūdipalem	IN	17.7331	83.3162	
 Pimpri-Chinchwad	IN	18.6187	73.8037	
 Caloocan	PH	14.6495	120.9679	
-Warsaw	PL	52.2298	21.0118	وارسو|ورشو
+Warsaw	PL	52.2298	21.0118	وارسو|ورشو	Warschau
 Soweto	ZA	-26.2678	27.8585	سووتو|سويتو
 Semarang	ID	-6.9931	110.4208	سيمارانج
 Puebla	MX	19.0478	-98.2072	بويبلا
-Vienna	AT	48.2085	16.3721	فيينا
+Vienna	AT	48.2085	16.3721	فيينا	Wien
 Barcelona	ES	41.3888	2.1590	بارسلون|بارسلونا|برشلونة
 Patna	IN	25.5941	85.1356	باتنا
-Mosul	IQ	36.3350	43.1189	الموصل|موصل|موصول
+Mosul	IQ	36.3350	43.1189	الموصل|موصل|موصول	Mossul
 Kallakurichi	IN	11.7338	78.9592	
 Kampala	UG	0.3163	32.5822	كامبالا|كمبالا
 Changshu	CN	31.6461	120.7422	
@@ -295,11 +295,11 @@ Wuhu	CN	31.3526	118.4295	واها
 Santiago de Querétaro	MX	20.5881	-100.3881	سانتياغو دي كويريتارو
 Dazhou	CN	31.2106	107.4631	
 León de los Aldama	MX	21.1218	-101.6825	
-Makkah	SA	21.4266	39.8256	مكة|مكة المكرمة|مكه
+Makkah	SA	21.4266	39.8256	مكة|مكة المكرمة|مكه	Mekka
 Philadelphia	US	39.9524	-75.1636	فيلادلفيا
 Phnom Penh	KH	11.5625	104.9160	بنوم بنه
 Guilin	CN	25.2802	110.2964	
-Damascus	SY	33.5102	36.2913	د مشق|دمشق
+Damascus	SY	33.5102	36.2913	د مشق|دمشق	Damaskus
 Quetta	PK	30.1841	67.0014	كويته
 Zhaoqing	CN	23.0489	112.4609	
 Onitsha	NG	6.1498	6.7857	
@@ -319,7 +319,7 @@ Jinzhou	CN	41.1078	121.1417
 Stockholm	SE	59.3294	18.0687	ستوكهولم
 Ciudad Juárez	MX	31.7202	-106.4608	سيوداد خواريز
 Cần Thơ	VN	10.0371	105.7883	كان ثو
-Munich	DE	48.1374	11.5755	مونخ|ميونخ|ميونيخ
+Munich	DE	48.1374	11.5755	مونخ|ميونخ|ميونيخ	München
 Khulna	BD	22.8098	89.5644	خولنا|خولنه
 Belém	BR	-1.4558	-48.5044	بلم|بيليم
 Yekaterinburg	RU	56.8573	60.6153	يكاترينبرج
@@ -372,7 +372,7 @@ Guadalajara	MX	20.6774	-103.3475	غوادالاخارا
 The Bronx	US	40.8499	-73.8664	
 Guankou	CN	28.1586	113.6271	
 Huế	VN	16.4619	107.5955	هوئه|هيو
-Milan	IT	45.4643	9.1895	مىلان|ميلان|ميلانو
+Milan	IT	45.4643	9.1895	مىلان|ميلان|ميلانو	Mailand
 Najafgarh	IN	28.6092	76.9798	
 Lianjiang	CN	21.6467	110.2817	
 N'Djamena	TD	12.1067	15.0444	أنجمينا|إنجامينا|انجامنا|انجمينا
@@ -386,8 +386,8 @@ Abobo	CI	5.4161	-4.0159
 Jamshedpur	IN	22.8028	86.1855	جمشيدبور
 Douala	CM	4.0483	9.7043	دوالا
 Antalya	TR	36.9081	30.6956	أنطاليا
-Tbilisi	GE	41.6914	44.8341	تبليسي|تبىلىسى|طفلس
-Basrah	IQ	30.5085	47.7804	البصرة|بصرة|بصره
+Tbilisi	GE	41.6914	44.8341	تبليسي|تبىلىسى|طفلس	Tiflis
+Basrah	IQ	30.5085	47.7804	البصرة|بصرة|بصره	Basra
 Dallas	US	32.7831	-96.8067	دالاس|داللاس
 Saitama	JP	35.9081	139.6566	سايتاما
 Niamey	NE	13.5137	2.1098	نيامي
@@ -395,7 +395,7 @@ Liupanshui	CN	26.5944	104.8333	ليوبانشيو
 Taguig	PH	14.5243	121.0792	
 Maoming	CN	21.6663	110.9136	
 Calgary	CA	51.0501	-114.0853	كالغاري
-Tripoli	LY	32.8874	13.1873	ترابلس|طرابلس
+Tripoli	LY	32.8874	13.1873	ترابلس|طرابلس	Tripolis
 Madinah	SA	24.4686	39.6142	المدينة|المدينة المنورة|المدينة المنوره|مدينه
 Yaoundé	CM	3.8667	11.5167	ياوندي
 Batam	ID	1.1494	104.0249	باتام|باتم
@@ -408,7 +408,7 @@ Pimpri	IN	18.6229	73.8070
 Da Nang	VN	16.0678	108.2208	دا نانج
 Amman	JO	31.9552	35.9450	ئاممان|امان|عمان
 Budta	PH	7.2042	124.4397	
-Belgrade	RS	44.8040	20.4651	بلغراد
+Belgrade	RS	44.8040	20.4651	بلغراد	Belgrad
 Biên Hòa	VN	10.9447	106.8243	بيان هوا
 Kananga	CD	-5.8962	22.4166	كانانغا|كنانجا
 Qingpu	CN	31.1539	121.1141	
@@ -425,7 +425,7 @@ Neijiang	CN	29.5835	105.0622
 Shiraz	IR	29.6103	52.5311	شيراز
 Heshan	CN	28.5694	112.3473	
 Dombivali	IN	19.2167	73.0833	
-Kazan	RU	55.7887	49.1221	قازان|كازان
+Kazan	RU	55.7887	49.1221	قازان|كازان	Kasan
 Jining	CN	35.4050	116.5814	
 Barquisimeto	VE	10.0647	-69.3570	باركيسيميتو
 Shubrā al Khaymah	EG	30.1251	31.2505	شبرا الخيمة
@@ -467,17 +467,17 @@ Omsk	RU	54.9924	73.3686	أومسك
 Pikine	SN	14.7646	-17.3907	
 Pekanbaru	ID	0.5167	101.4417	
 Panjin	CN	41.1210	122.0739	
-Prague	CZ	50.0880	14.4208	براغ
+Prague	CZ	50.0880	14.4208	براغ	Prag
 Varanasi	IN	25.3167	83.0104	بنارس|فاراناسي|وارانسي
 Jiujiang	CN	29.7048	116.0021	
 Samara	RU	53.2077	50.1355	سامارا|سمارا
 Aba	NG	5.1066	7.3667	آبا
 Amritsar	IN	31.6223	74.8753	أمريتسار|امبرسر|امرتسر|امريتسار
 Birmingham	GB	52.4814	-1.8998	برمينغهام
-Copenhagen	DK	55.6759	12.5655	كوبنهاغن
+Copenhagen	DK	55.6759	12.5655	كوبنهاغن	Kopenhagen
 Sofia	BG	42.6975	23.3241	صوفيا
 Anyang	CN	36.0960	114.3828	انيانغ
-Yerevan	AM	40.1776	44.5126	يريفان
+Yerevan	AM	40.1776	44.5126	يريفان	Jerewan
 Vijayawada	IN	16.5074	80.6466	فجاياوادا|فيجاياوادا
 Fengxiang	CN	30.8584	121.4678	
 Bijie	CN	27.3019	105.2863	
@@ -525,7 +525,7 @@ Xinxiang	CN	35.1903	113.8015
 Yichun	CN	27.8333	114.4000	
 Sokoto	NG	13.0627	5.2432	سوكوتو
 Jos	NG	9.9285	8.8921	جاس|جوس
-Tangier	MA	35.7673	-5.7998	تنجه|طنجة
+Tangier	MA	35.7673	-5.7998	تنجه|طنجة	Tanger
 Xianyang	CN	34.3378	108.7026	
 Mexicali	MX	32.6278	-115.4545	مكسيكالي
 Pointe-Noire	CG	-4.7761	11.8635	بوانت نوار
@@ -534,7 +534,7 @@ Campinas	BR	-22.9056	-47.0608	كامبيناس
 Sanya	CN	18.2543	109.5095	سانيا
 Rangpur	BD	25.7466	89.2517	رانجبور
 Kirkuk	IQ	35.4681	44.3922	كركوك
-Ashgabat	TM	37.9500	58.3833	ئاشخاباد|عشق آباد|عشق اباد
+Ashgabat	TM	37.9500	58.3833	ئاشخاباد|عشق آباد|عشق اباد	Aschgabat
 Shaoguan	CN	24.8000	113.5833	
 Howrah	IN	22.5769	88.3186	
 Raipur	IN	21.2333	81.6333	رايبور
@@ -544,7 +544,7 @@ Köln	DE	50.9333	6.9500	قلونية|كولن|كولونيا
 Dublin	IE	53.3331	-6.2489	دبلن|دوبلين
 Tiruchirappalli	IN	10.8155	78.6965	
 Yongzhou	CN	26.4239	111.6131	
-Brussels	BE	50.8505	4.3488	بروكسل
+Brussels	BE	50.8505	4.3488	بروكسل	Brüssel
 Zamboanga	PH	6.9103	122.0739	
 Ottawa	CA	45.4112	-75.6981	أوتاوا|اتاوا|اوتآوآ
 Huzhou	CN	30.8703	120.0933	
@@ -564,7 +564,7 @@ Dongying	CN	37.4627	118.4917
 Luzhou	CN	28.8903	105.4257	لوجو
 San Jose	US	37.3394	-121.8950	سا ن جوز|سان هوزيه
 Sholapur	IN	17.6715	75.9104	
-Marrakesh	MA	31.6342	-7.9999	مراكش
+Marrakesh	MA	31.6342	-7.9999	مراكش	Marrakesch
 Guatemala City	GT	14.6407	-90.5133	مدينة غواتيمالا
 Meizhou	CN	24.2886	116.1177	
 Yueyang	CN	29.3745	113.0948	
@@ -619,7 +619,7 @@ Sialkot	PK	32.4927	74.5313
 Charlotte	US	35.2271	-80.8431	تشارلوت
 Laibin	CN	23.7474	109.2222	لائبن
 Warri	NG	5.5174	5.7501	واري
-Naples	IT	40.8522	14.2681	نابولي
+Naples	IT	40.8522	14.2681	نابولي	Neapel
 Xiaogan	CN	30.9269	113.9222	
 Wuchuan	CN	21.4571	110.7659	
 Odesa	UA	46.4857	30.7438	أوديسا|اودسا|اوديسا
@@ -632,7 +632,7 @@ Blantyre	MW	-15.7850	35.0085	بلانتاير
 Donetsk	UA	48.0230	37.8022	دونيتسك
 Abū Ghurayb	IQ	33.3056	44.1848	أبو غريب
 Qom	IR	34.6401	50.8764	قم|قوم
-Bishkek	KG	42.8700	74.5900	بيشكك|بيشكيك
+Bishkek	KG	42.8700	74.5900	بيشكك|بيشكيك	Bischkek
 Krasnodar	RU	45.0453	38.9818	كراسنودار
 Natal	BR	-5.7950	-35.2094	ناتال
 Pingxiang	CN	27.6167	113.8535	
@@ -699,7 +699,7 @@ Jinshan	CN	30.8356	121.2937
 Chenzhou	CN	25.8000	113.0333	
 João Pessoa	BR	-7.1150	-34.8631	جواو بيسوا
 Bukavu	CD	-2.4908	28.8428	بوكافو
-Kraków	PL	50.0614	19.9366	كراكوف
+Kraków	PL	50.0614	19.9366	كراكوف	Krakau
 Dandong	CN	40.1292	124.3947	داندونج|داندونغ
 Barcelona	VE	10.1384	-64.6877	برشلونة
 Bangui	CF	4.3612	18.5550	
@@ -714,7 +714,7 @@ San Pedro Sula	HN	15.5059	-88.0259	سان بيدرو سولا
 Narela	IN	28.8527	77.0929	
 Xingtai	CN	37.0622	114.4927	
 Niigata	JP	37.9226	139.0412	
-Muscat	OM	23.5841	58.4078	مسقط
+Muscat	OM	23.5841	58.4078	مسقط	Maskat
 Zarqa	JO	32.0727	36.0880	الزرقاء|زرقاء
 Çankaya	TR	39.9179	32.8627	
 Küçükçekmece	TR	40.9910	28.7712	
@@ -832,12 +832,12 @@ Binzhou	CN	37.3667	118.0167
 Oklahoma City	US	35.4676	-97.5164	أوكلاهوما سيتي
 Yuncheng	CN	35.0231	110.9928	
 Dezhou	CN	37.4466	116.3671	
-Dushanbe	TJ	38.5358	68.7790	دوشنبه
+Dushanbe	TJ	38.5358	68.7790	دوشنبه	Duschanbe
 Cotonou	BJ	6.3654	2.4183	كوتونو
 El Paso	US	31.7587	-106.4869	إل باسو
 Gorakhpur	IN	26.7663	83.3689	جوراخبور|غوراخبور
 Guadalupe	MX	25.6766	-100.2591	
-Wrocław	PL	51.1029	17.0301	فروتسواف|وروتسواف|وروسلاف|وروسلاو
+Wrocław	PL	51.1029	17.0301	فروتسواف|وروتسواف|وروسلاف|وروسلاو	Breslau
 Denpasar	ID	-8.6500	115.2167	
 Guntur	IN	16.2997	80.4573	جونتور|غنتور
 Katsina	NG	12.9908	7.6018	كاتسينا
@@ -850,7 +850,7 @@ Bulawayo	ZW	-20.1500	28.5833	بولاوايو
 Mudanjiang	CN	44.5480	129.6259	
 Aracaju	BR	-10.9111	-37.0717	أراكاجو
 Joinville	BR	-26.3044	-48.8456	
-Athens	GR	37.9838	23.7278	آتن|أثينا
+Athens	GR	37.9838	23.7278	آتن|أثينا	Athen
 Zagreb	HR	45.8144	15.9780	زاجريب|زاغرب|زغرب
 Leshan	CN	29.5623	103.7639	
 Santo André	BR	-23.6639	-46.5383	
@@ -912,7 +912,7 @@ Bhilai	IN	21.2092	81.4285
 Ndola	ZM	-12.9587	28.6366	ندولا
 Contagem	BR	-19.9317	-44.0536	
 Ulyanovsk	RU	54.3282	48.3866	أوليانوفسك
-Djibouti	DJ	11.5890	43.1450	جيبوتي
+Djibouti	DJ	11.5890	43.1450	جيبوتي	Dschibuti
 Glasgow	GB	55.8651	-4.2576	جلاسجو|غلاسكو
 Panshan	CN	41.1881	122.0494	
 Louisville	US	38.2542	-85.7594	لويفيل
@@ -937,7 +937,7 @@ Cuttack	IN	20.4650	85.8793
 Borivli	IN	19.2350	72.8598	
 Chiclayo	PE	-6.7701	-79.8550	تشيكلايو
 Yaroslavl	RU	57.6299	39.8737	ياروسلافل
-Gothenburg	SE	57.7072	11.9668	جوتنبرج|غوتنبرغ
+Gothenburg	SE	57.7072	11.9668	جوتنبرج|غوتنبرغ	Göteborg
 Kawaguchi	JP	35.8052	139.7107	كاواغوتشي
 Bukit Rahman Putra	MY	3.2173	101.5608	
 Jhang Sadr	PK	31.2698	72.3169	جانغ صدر
@@ -979,7 +979,7 @@ Pelentong	MY	1.5243	103.8240
 Cimahi	ID	-6.8722	107.5425	
 Londrina	BR	-23.3103	-51.1628	لوندرينا
 Bucaramanga	CO	7.1250	-73.1189	بوكاراميانجا
-Genoa	IT	44.4048	8.9444	جنوا|جنوة
+Genoa	IT	44.4048	8.9444	جنوا|جنوة	Genua
 Hachiōji	JP	35.6558	139.3239	هاتشيؤوجي
 Malacca	MY	2.1960	102.2405	ملقا
 Nha Trang	VN	12.2451	109.1943	نها ترانج
@@ -1057,7 +1057,7 @@ Kotō	JP	32.7786	130.7454
 Kalaburagi	IN	17.3358	76.8376	كلبركة
 Tucson	US	32.2217	-110.9265	توسان|توسون
 Selayang Baru Utara	MY	3.2549	101.6668	
-Vilnius	LT	54.6892	25.2798	فيلنيوس
+Vilnius	LT	54.6892	25.2798	فيلنيوس	Wilna
 Ajmer	IN	26.4521	74.6387	أجمير
 Pingdu	CN	36.7844	119.9464	
 Fresno	US	36.7477	-119.7724	فرزنو|فريسنو
@@ -1073,7 +1073,7 @@ Sahiwal	PK	30.6659	73.1019	ساهيوال
 Mersin	TR	36.8120	34.6389	
 Nilüfer	TR	40.2140	28.9157	
 Leeds	GB	53.7965	-1.5478	ليدز
-Poznań	PL	52.4069	16.9299	بوزنان
+Poznań	PL	52.4069	16.9299	بوزنان	Posen
 Aqsu	CN	41.1842	80.2792	أقسو
 Ebute Ikorodu	NG	6.6009	3.4882	
 Ananindeua	BR	-1.3656	-48.3722	
@@ -1089,7 +1089,7 @@ Cuauhtémoc	MX	19.4451	-99.1461
 Shangluo	CN	33.8667	109.9306	
 Himeji	JP	34.8167	134.7000	هيميجي
 Ibagué	CO	4.4357	-75.2029	أباجي
-Antwerp	BE	51.2205	4.4003	أنتويرب|انتورب|انتويرب
+Antwerp	BE	51.2205	4.4003	أنتويرب|انتورب|انتويرب	Antwerpen
 Assiut	EG	27.1810	31.1837	أسيوط
 Hamadān	IR	34.7992	48.5146	همدان
 Qionghai	CN	19.2425	110.4642	
@@ -1121,13 +1121,13 @@ Durgapur	IN	23.5158	87.3080
 Utsunomiya	JP	36.5667	139.8833	
 Victoria de Durango	MX	24.0203	-104.6576	
 Belford Roxo	BR	-22.7642	-43.3994	
-Lisbon	PT	38.7251	-9.1498	لشبونة|لىسابون
+Lisbon	PT	38.7251	-9.1498	لشبونة|لىسابون	Lissabon
 Rahim Yar Khan	PK	28.4199	70.3034	رحيم يار خان
 Ulhasnagar	IN	19.2167	73.1500	أولهاسنغر|اولاسناقر|اولهاسنجر
 Guangyuan	CN	32.4420	105.8230	
 Loni	IN	28.7514	77.2902	
 Siliguri	IN	26.7100	88.4285	
-Nuremberg	DE	49.4542	11.0775	نورنبيرغ
+Nuremberg	DE	49.4542	11.0775	نورنبيرغ	Nürnberg
 Niterói	BR	-22.8833	-43.1036	
 Ujjain	IN	23.1824	75.7764	أوجاين|اوجاين
 Hannover	DE	52.3705	9.7332	هانوفر
@@ -1200,7 +1200,7 @@ Toluca	MX	19.2879	-99.6532	تولوكا
 Ciudad López Mateos	MX	19.5437	-99.2345	
 Al Khuşūş	EG	30.1529	31.3150	
 Jeju City	KR	33.5097	126.5219	جيجو
-Gdańsk	PL	54.3523	18.6491	غدانسك
+Gdańsk	PL	54.3523	18.6491	غدانسك	Danzig
 Miami	US	25.7743	-80.1937	مايامى|ميامي
 Omaha	US	41.2563	-95.9404	أوماها|اوماها نبراسكا
 Nishinomiya	JP	34.7156	135.3320	
@@ -1241,7 +1241,7 @@ Kaliningrad	RU	54.7064	20.5110	كالينينغراد
 Skopje	MK	41.9965	21.4314	إسكوبية|سكوبيه
 Kupang	ID	-10.1708	123.6069	
 Vereeniging	ZA	-26.6731	27.9261	فيرينجنغ|فيرينخن
-The Hague	NL	52.0767	4.2986	لاهاي|لاهه
+The Hague	NL	52.0767	4.2986	لاهاي|لاهه	Den Haag
 Long Beach	US	33.7670	-118.1892	لونغ بيتش
 Gaya	IN	24.7969	85.0038	
 Iloilo	PH	10.6969	122.5644	
@@ -1484,7 +1484,7 @@ Hancheng	CN	35.4603	110.4292
 Vitória da Conquista	BR	-14.8661	-40.8394	
 Wichita	US	37.6922	-97.3375	ويتشيتا
 Al Hoceïma	MA	35.2516	-3.9372	الحسيمة
-Szczecin	PL	53.4289	14.5530	شتتين
+Szczecin	PL	53.4289	14.5530	شتتين	Stettin
 Delmas	HT	18.5448	-72.3004	
 Liaozhong	CN	41.5061	122.7242	
 Vila Velha	BR	-20.3297	-40.2925	
@@ -1587,7 +1587,7 @@ Canberra	AU	-35.2835	149.1281	كانبرا
 Avellaneda	AR	-34.6602	-58.3674	أفيانيدا|اويلانيدا
 Praia Grande	BR	-24.0058	-46.4028	
 Nara-shi	JP	34.6850	135.8048	نارا
-Florence	IT	43.7792	11.2463	فلورانس|فلورنس|فلورنسا
+Florence	IT	43.7792	11.2463	فلورانس|فلورنس|فلورنسا	Florenz
 Ahilyanagar	IN	19.0946	74.7384	أحمد نجر|أحمد نغر|أحمدناجار|احمدنقر
 Kollam	IN	8.8811	76.5847	
 Huanggang	CN	30.4514	114.8704	
@@ -1719,7 +1719,7 @@ Cabanatuan City	PH	15.4859	120.9665
 Pizhou	CN	34.3114	117.9503	
 Dire Dawa	ET	9.5931	41.8661	ديرة داوا
 Annaba	DZ	36.9000	7.7667	عنابة|عنابه
-Nice	FR	43.7031	7.2661	نيس
+Nice	FR	43.7031	7.2661	نيس	Nizza
 Iligan	PH	8.2289	124.2434	
 Soledad	CO	10.9184	-74.7646	
 Temara	MA	33.9287	-6.9066	
@@ -1847,8 +1847,8 @@ Popayán	CO	2.4382	-76.6132	بوبايان
 Reading	GB	51.4562	-0.9711	
 Geita	TZ	-2.8725	32.2325	جيتا
 Constanţa	RO	44.1807	28.6343	قسطنطة|كونستانتسا
-New Delhi	IN	28.6214	77.2148	دلهي الجديدة|نيودلهي
-Thessaloníki	GR	40.6407	22.9349	سالونيك
+New Delhi	IN	28.6214	77.2148	دلهي الجديدة|نيودلهي	Neu-Delhi
+Thessaloníki	GR	40.6407	22.9349	سالونيك	Thessaloniki
 Thiès	SN	14.7894	-16.9260	
 Naha	JP	26.2130	127.6785	
 Riverside	US	33.9534	-117.3962	ريفرسايد
@@ -2125,7 +2125,7 @@ Kaili	CN	26.5858	107.9797
 Hakodate	JP	41.7758	140.7367	هاكوداته
 Yamoussoukro	CI	6.8205	-5.2767	ياموسوكرو
 Bab Ezzouar	DZ	36.7261	3.1829	باب الزوار
-Strasbourg	FR	48.5839	7.7455	ستراسبورغ
+Strasbourg	FR	48.5839	7.7455	ستراسبورغ	Straßburg
 Klein	US	30.0477	-95.5324	
 Saugor	IN	23.8388	78.7387	
 Neihu	TW	25.0815	121.5881	
@@ -2887,7 +2887,7 @@ Biskra	DZ	34.8504	5.7280	بسكرة|ولاية بسكرة
 Xizhi	TW	25.0662	121.6599	
 Yanghang	CN	31.3702	121.4374	
 Gaoping	CN	30.7758	106.1029	
-Trieste	IT	45.6495	13.7768	إسطاجانكو|إصطاجانكو|ترييستي
+Trieste	IT	45.6495	13.7768	إسطاجانكو|إصطاجانكو|ترييستي	Triest
 Mpanda	TZ	-6.3438	31.0695	مبندا
 Moreno Valley	US	33.9375	-117.2306	مورينو فالى|مورينو فالي
 Secunderabad	IN	17.5043	78.5426	
@@ -2922,7 +2922,7 @@ Fayetteville	US	35.0527	-78.8784	فاييتفيل
 Al Khums	LY	32.6486	14.2619	الخمس|المرقب
 Huntington Beach	US	33.6603	-117.9992	هونتينغتون بيتش
 Koronadal	PH	6.5031	124.8469	كورونادال
-Geneva	CH	46.2022	6.1457	جنيف
+Geneva	CH	46.2022	6.1457	جنيف	Genf
 Tallahassee	US	30.4383	-84.2807	تالاهاسي
 Swindon	GB	51.5580	-1.7812	سويندون
 Njeru	UG	0.4417	33.1792	
@@ -3057,7 +3057,7 @@ Panvel	IN	18.9888	73.1101
 Peicheng	CN	34.7361	116.9247	
 Maharagama	LK	6.8480	79.9265	
 Montgomery	US	32.3668	-86.3000	مونتغومري
-Liège	BE	50.6337	5.5675	لييج
+Liège	BE	50.6337	5.5675	لييج	Lüttich
 Kumagaya	JP	36.1350	139.3900	كوماغايا
 Guri-si	KR	37.5986	127.1394	
 Ambāla	IN	30.3610	76.7978	
@@ -4932,7 +4932,7 @@ Bandar-e Anzalī	IR	37.4732	49.4579
 Khlong Luang	TH	14.0647	100.6458	
 Ādilābād	IN	19.6720	78.5359	
 Fargo	US	46.8772	-96.7898	فارغو
-Brugge	BE	51.2089	3.2242	بروج|بروخه
+Brugge	BE	51.2089	3.2242	بروج|بروخه	Brügge
 Jhunjhunūn	IN	28.1256	75.3980	
 Iguala de la Independencia	MX	18.3448	-99.5377	
 Sarandi	BR	-23.4436	-51.8739	
@@ -5461,7 +5461,7 @@ Shaping	CN	22.7702	112.9578
 Labé	GN	11.3182	-12.2833	
 Chālūs	IR	36.6550	51.4204	
 Koszalin	PL	54.1944	16.1722	كشالين
-Bolzano	IT	46.4907	11.3398	
+Bolzano	IT	46.4907	11.3398		Bozen
 South Fulton	US	33.5926	-84.6729	
 Ubá	BR	-21.1200	-42.9428	
 Sherpur	BD	25.0188	90.0175	
@@ -7638,7 +7638,7 @@ Melong	CM	5.1218	9.9614
 Brookes Point	PH	8.7720	117.8371	
 Kannauj	IN	27.0552	79.9188	قنوج
 Zhaodun	CN	34.3027	117.8570	
-Luxembourg	LU	49.6098	6.1327	لوكسمبورغ
+Luxembourg	LU	49.6098	6.1327	لوكسمبورغ	Luxemburg
 Yenakiyeve	UA	48.2386	38.2040	
 La Louvière	BE	50.4866	4.1879	
 Giảng Võ	VN	21.0307	105.8125	
@@ -9750,7 +9750,7 @@ La Mesa	US	32.7678	-117.0231	لا ميسا
 Waterford	IE	52.2583	-7.1119	واترفورد
 Pine Hills	US	28.5578	-81.4534	
 Martínez de la Torre	MX	20.0708	-97.0608	
-Kuwait City	KW	29.3670	47.9743	مدينة الكويت
+Kuwait City	KW	29.3670	47.9743	مدينة الكويت	Kuwait-Stadt
 Zushi	JP	35.2948	139.5781	
 Pavlovskiy Posad	RU	55.7819	38.6502	
 Hyūga	JP	32.4227	131.6409	
@@ -11306,7 +11306,7 @@ Samfya	ZM	-11.3649	29.5565
 Brejo da Madre de Deus	BR	-8.1458	-36.3711	
 Sapé	BR	-7.0964	-35.2328	
 Marseille 10	FR	43.2789	5.4152	
-Venice	IT	45.4371	12.3326	البندقية
+Venice	IT	45.4371	12.3326	البندقية	Venedig
 Ozar	IN	20.0947	73.9282	اوزار
 Coronel Oviedo	PY	-25.4461	-56.4393	كورونيل أوفييدو
 Balţīm	EG	31.5558	31.0892	بلطيم
