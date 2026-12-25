@@ -100,7 +100,8 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun resume() {
-        if (leftAt != 0L && SystemClock.elapsedRealtime() - leftAt > AWAY) forget()
+        if (leftAt != 0L && SystemClock.elapsedRealtime() - leftAt > KEEP_CITY) forget()
+        leftAt = 0
         _state.update { it.copy(locationAllowed = places.allowed()) }
         if (_state.value.place?.kind != PlaceKind.CITY) places.start(::located)
         sensors.start()
@@ -122,12 +123,16 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(sun = SkyTargets.sun(place.at, now), moon = SkyTargets.moon(place.at, now), advice = advice, mapReady = ready) }
     }
 
-    /** Without new reports, "current" stops being true: first say how old the location is, then drop it. */
+    /** The location stays while the app is open, but without new reports the screen says how old it is. */
     private fun ageLocation() {
-        val p = _state.value.place?.takeIf { it.kind == PlaceKind.FIX || it.kind == PlaceKind.AGED } ?: return
-        val age = SystemClock.elapsedRealtime() - p.fixedAt
-        if (age > Age.DROP) forget()
-        else if (age > Age.CURRENT) setPlace(p.copy(kind = PlaceKind.AGED, errorMetres = maxOf(p.errorMetres, Age.moved(age))))
+        val p = _state.value.place?.takeIf { it.kind == PlaceKind.FIX } ?: return
+        if (SystemClock.elapsedRealtime() - p.fixedAt > Age.TELL) setPlace(p.copy(kind = PlaceKind.AGED))
+    }
+
+    /** The app was minimized or closed, or the screen went off. The next visit finds the location again. A chosen city names itself, so it may stay a while. */
+    fun left() {
+        leftAt = SystemClock.elapsedRealtime()
+        if (_state.value.place?.kind != PlaceKind.CITY) forget()
     }
 
     fun show(look: Look) { looks.edit().putString("look", look.name).apply(); _state.update { it.copy(look = look) } }
@@ -160,7 +165,6 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun pause() {
-        leftAt = SystemClock.elapsedRealtime()
         sensors.stop(); places.stop(); ticker?.cancel()
         _state.update { it.copy(alignedBy = null, alignmentDifference = null, tracked = null, turn = null, aligned = false) }
         tracker.reset() // the phone may have moved while the gyroscope was off
@@ -223,7 +227,7 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
         _state.value = s.copy(tilt = t.tilt, tracked = tracked, turn = turn, aligned = turn != null && Quality.aligned(tracked.reading, turn))
     }
 
-    private companion object { const val SAME_PLACE = 10_000.0; const val PIN_ERROR = 15.0; const val LEFT_PIN = 2_000.0; const val AWAY = Age.CURRENT }
+    private companion object { const val SAME_PLACE = 10_000.0; const val PIN_ERROR = 15.0; const val LEFT_PIN = 2_000.0; const val KEEP_CITY = 60 * 60_000L }
 
     override fun onCleared() { sensors.stop(); places.stop() }
 }
