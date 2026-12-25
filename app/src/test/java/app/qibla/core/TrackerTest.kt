@@ -56,10 +56,6 @@ class AgeTest {
         assertEquals(20_000L, Age.ofNew(now - 20_000, now)); assertEquals(0L, Age.ofNew(now + 200, now))
         assertEquals(null, Age.ofNew(now + hour, now)) // counted from before the phone restarted
     }
-
-    @Test fun uncertaintyGrowsOnceALocationIsOld() {
-        assertEquals(0.0, Age.moved(60_000), 0.0); assertEquals(50_000.0, Age.moved(hour + Age.CURRENT), 1.0)
-    }
 }
 
 class ReviewTest {

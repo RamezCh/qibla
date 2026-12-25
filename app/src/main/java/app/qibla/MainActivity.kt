@@ -83,6 +83,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onResume() { super.onResume(); model.resume() }
-    override fun onStop() { model.areas.forgetViewed(); super.onStop() }
+    override fun onStop() {
+        // Turning the screen or changing the language also stops the app for a moment, but nobody has left.
+        if (!isChangingConfigurations) model.left()
+        model.areas.forgetViewed(); super.onStop()
+    }
     override fun onPause() { model.pause(); super.onPause() }
 }

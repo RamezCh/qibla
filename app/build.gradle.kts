@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.ramezch.qibla"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.9"
+        versionCode = 10
+        versionName = "0.9.1"
     }
     buildFeatures { compose = true }
     // An encrypted block only Google can read; F-Droid refuses it.
