@@ -2,6 +2,7 @@ package app.qibla.ui
 
 import android.os.SystemClock
 import android.text.format.DateUtils
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -121,8 +122,8 @@ fun MainScreen(
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val button = Modifier.weight(1f).heightIn(min = 52.dp)
-            FilledTonalButton({ onLook(if (map) Look.ARROW else Look.MAP_2D) }, button) { Text(stringResource(if (map) R.string.look_arrow else R.string.tab_map)) }
-            FilledTonalButton(onWays, button) { Text(stringResource(R.string.ways)) }
+            FilledTonalButton({ onLook(if (map) Look.ARROW else Look.MAP_2D) }, button, contentPadding = PaddingValues(12.dp, 8.dp)) { Text(stringResource(if (map) R.string.look_arrow else R.string.tab_map), textAlign = TextAlign.Center) }
+            FilledTonalButton(onWays, button, contentPadding = PaddingValues(12.dp, 8.dp)) { Text(stringResource(R.string.ways), textAlign = TextAlign.Center) }
         }
     }
 }

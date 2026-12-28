@@ -11,9 +11,14 @@ import java.util.Locale
 /** The app's own language choice. Android 13 and newer store it; older versions need our own copy. */
 object Language {
     /** Each language is named in itself, so everyone can find their own. */
-    val all = listOf("en" to "English", "de" to "Deutsch", "ar" to "العربية")
+    val all = listOf(
+        "en" to "English", "ar" to "العربية", "id" to "Bahasa Indonesia", "ur" to "اردو", "hi" to "हिन्दी", "bn" to "বাংলা", "tr" to "Türkçe", "fr" to "Français", "de" to "Deutsch",
+    )
 
-    fun current(c: Context) = c.resources.configuration.locales[0].language.takeIf { l -> all.any { it.first == l } } ?: "en"
+    fun current(c: Context) = c.resources.configuration.locales[0].language.let { if (it == "in") "id" else it }.takeIf { l -> all.any { it.first == l } } ?: "en"
+
+    /** The language in use, named in itself. */
+    fun name(c: Context) = current(c).let { l -> all.first { it.first == l }.second }
 
     fun set(a: Activity, tag: String) {
         if (tag == current(a)) return

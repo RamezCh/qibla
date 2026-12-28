@@ -2,7 +2,7 @@
 
 [![Build and test](https://github.com/RamezCh/qibla/actions/workflows/build.yml/badge.svg)](https://github.com/RamezCh/qibla/actions/workflows/build.yml) [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0B6B50)](LICENSE)
 
-A simple Android app that shows the direction of the qibla, with or without internet, in English, German and Arabic. It tells you when a reading can't be trusted and offers another way.
+A simple Android app that shows the direction of the qibla, with or without internet, in English, Arabic, Indonesian, Urdu, Hindi, Bengali, Turkish, French and German. It tells you when a reading can't be trusted and offers another way.
 
 <p>
   <img src="docs/images/arrow.png" width="24%" alt="A green arrow and the words: You are facing the qibla">
