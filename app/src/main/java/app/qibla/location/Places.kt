@@ -25,16 +25,20 @@ enum class PlaceKind { FIX, AGED, CITY, PINNED }
 /** [fixedAt] is on the clock that counts since the phone started, so changing the time doesn't matter. */
 data class Place(val at: LatLon, val errorMetres: Double, val kind: PlaceKind, val fixedAt: Long, val name: String? = null)
 
-data class City(val name: String, val country: String, val at: LatLon, val arabic: List<String> = emptyList(), val german: String? = null) {
+data class City(val name: String, val country: String, val at: LatLon, val arabic: List<String> = emptyList(), val german: String? = null, val others: List<String> = emptyList()) {
     /** Lower case without accents, so "sao" finds São Paulo. */
     val key = plain(name)
     private val arabicKeys = arabic.map(::plain)
-    private val germanKey = german?.let(::plain)
+    private val germanKey = german?.takeIf(String::isNotEmpty)?.let(::plain)
+    private val otherKeys = others.map(::plain)
 
-    /** The name to show for this search, or null when it does not match. An Arabic search shows the spelling that matched. */
+    /** The name to show for this search, or null when it does not match. An Arabic, Urdu, Hindi or Bengali search shows the spelling that matched. */
     fun match(q: String, language: String = "en"): String? {
-        if (key.startsWith(q) || germanKey?.startsWith(q) == true) return when (language) { "ar" -> arabic.firstOrNull(); "de" -> german; else -> null } ?: name
-        return arabicKeys.indexOfFirst { it.startsWith(q) }.takeIf { it >= 0 }?.let { arabic[it] }
+        val own = when (language) { "ar" -> arabic.firstOrNull(); "de" -> german?.takeIf(String::isNotEmpty); "bn" -> others.firstOrNull { it[0] in '\u0980'..'\u09FF' }; "hi" -> others.firstOrNull { it[0] in '\u0900'..'\u097F' }; else -> null } ?: name
+        if (key.startsWith(q) || germanKey?.startsWith(q) == true) return own
+        arabicKeys.indexOfFirst { it.startsWith(q) }.takeIf { it >= 0 }?.let { return arabic[it] }
+        // Another Latin name, such as Londra, finds the city but shows its usual name.
+        return otherKeys.indexOfFirst { it.startsWith(q) }.takeIf { it >= 0 }?.let { others[it].takeIf { o -> o[0].code >= 0x600 && o[0].code < 0x1E00 } ?: own }
     }
 }
 
@@ -42,7 +46,10 @@ private val MARKS = Regex("\\p{Mn}+")
 
 fun plain(s: String): String =
     (if (s.all { it.code < 128 }) s else Normalizer.normalize(s, Normalizer.Form.NFD).replace(MARKS, "")).lowercase(Locale.ROOT)
-        // Arabic spellings that people mix.
+        // Turkish has an i without a dot.
+        .replace('ı', 'i')
+        // Arabic and Urdu spellings that people mix, or that keyboards write with different letters.
+        .replace('ک', 'ك').replace('ی', 'ي').replace('ہ', 'ه').replace('ھ', 'ه')
         .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي').replace("ـ", "")
 
 /**
@@ -71,7 +78,7 @@ class Places(private val context: Context) {
     /** Largest cities first. Data: GeoNames, CC BY 4.0. */
     val cities: List<City> by lazy {
         context.assets.open("cities.tsv").bufferedReader().useLines { lines ->
-            lines.map { it.split('\t') }.map { City(it[0], it[1], LatLon(it[2].toDouble(), it[3].toDouble()), it[4].split('|').filter(String::isNotEmpty), it.getOrNull(5)) }.toList()
+            lines.map { it.split('\t') }.map { City(it[0], it[1], LatLon(it[2].toDouble(), it[3].toDouble()), it[4].split('|').filter(String::isNotEmpty), it.getOrNull(5), it.getOrNull(6)?.split('|').orEmpty().filter(String::isNotEmpty)) }.toList()
         }
     }
 

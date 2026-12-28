@@ -164,4 +164,12 @@ class CityTest {
         for (q in listOf("mun", "munich", "munch")) { assertEquals("München", munich.match(q, "de")); assertEquals("Munich", munich.match(q, "en")) }
         assertEquals("ميونخ", munich.match("mun", "ar")); assertEquals(null, munich.match("berlin", "de"))
     }
+
+    @Test fun findsACityByItsNameInOtherLanguages() {
+        val cairo = app.qibla.location.City("Cairo", "EG", LatLon(30.0, 31.2), listOf("القاهرة"), "Kairo", listOf("কায়রো", "काहिरा", "قاہرہ", "Kahire", "Le Caire"))
+        fun find(q: String, language: String) = cairo.match(app.qibla.location.plain(q), language)
+        assertEquals("কায়রো", find("কায়", "bn")); assertEquals("কায়রো", find("cai", "bn")); assertEquals("काहिरा", find("cai", "hi"))
+        assertEquals("قاہرہ", find("قاہر", "ur")); assertEquals("Cairo", find("Kahire", "tr")); assertEquals("Cairo", find("le caire", "fr"))
+        assertEquals(app.qibla.location.plain("diyarbakir"), app.qibla.location.plain("Diyarbakır"))
+    }
 }

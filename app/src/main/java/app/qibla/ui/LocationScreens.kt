@@ -1,9 +1,11 @@
 package app.qibla.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -52,7 +54,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun WelcomeScreen(searching: Boolean, locationOn: Boolean, onLocate: () -> Unit, onCity: () -> Unit, onPrivacy: () -> Unit, onLanguage: (String) -> Unit) {
+fun WelcomeScreen(searching: Boolean, locationOn: Boolean, onLocate: () -> Unit, onCity: () -> Unit, onPrivacy: () -> Unit, onLanguage: () -> Unit) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
@@ -64,22 +66,31 @@ fun WelcomeScreen(searching: Boolean, locationOn: Boolean, onLocate: () -> Unit,
         )
         if (!searching) Button(onLocate, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.use_location)) }
         TextButton(onCity, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.choose_city)) }
-        LanguageRow(onLanguage)
+        TextButton(onLanguage, Modifier.heightIn(min = 48.dp)) { Text("🌐  " + Language.name(LocalContext.current)) }
         TextButton(onPrivacy, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.bodySmall) }
     }
 }
 
-/** Every language, named in itself. The one in use is marked. */
+/** Every language, named in itself and in the language in use. The one in use is marked. Choosing one changes the app at once. */
 @Composable
-fun LanguageRow(onLanguage: (String) -> Unit) {
+fun LanguageScreen(onLanguage: (String) -> Unit, onBack: () -> Unit) {
     val current = Language.current(LocalContext.current)
-    Row(Modifier.selectableGroup()) {
-        Language.all.forEach { (tag, name) ->
-            val on = tag == current
-            Text(
-                name, Modifier.clip(CircleShape).selectable(on, role = Role.RadioButton) { onLanguage(tag) }.heightIn(min = 48.dp).padding(horizontal = 16.dp).wrapContentHeight(),
-                color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-            )
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp)) {
+        Header(R.string.menu_language, onBack)
+        Column(Modifier.selectableGroup()) {
+            Language.all.forEach { (tag, name) ->
+                val on = tag == current
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (on) colors.secondaryContainer else Color.Transparent)
+                        .selectable(on, role = Role.RadioButton) { onLanguage(tag) }.heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                    if (on) Text("✓", color = colors.primary, fontWeight = FontWeight.Bold)
+                    else Text(Locale.forLanguageTag(tag).getDisplayLanguage(Locale.forLanguageTag(current)), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
         }
     }
 }
