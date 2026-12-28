@@ -1,6 +1,6 @@
 # The maths, for the curious
 
-This is for anyone who read [how Qibla finds the direction](HOW-IT-WORKS.md) and asked "yes, but how does it *calculate* that?"
+This is for anyone who read [how Qibla finds the direction](how-it-works.md) and asked "yes, but how does it *calculate* that?"
 
 You can skip every formula and still follow along, because the words around it explain the same thing.
 
@@ -19,7 +19,7 @@ You can skip every formula and still follow along, because the words around it e
 
 Stand still and turn once around: that is 360 degrees. The app counts from north, clockwise. North is 0, east is 90, south is 180 and west is 270.
 
-![Every direction is a number: north 0, east 90, south 180, west 270. In London, from the shadow at 68 degrees to the qibla at 119 degrees is 51 degrees to the right.](docs/images/drawings/maths-numbers.svg)
+![Every direction is a number: north 0, east 90, south 180, west 270. In London, from the shadow at 68 degrees to the qibla at 119 degrees is 51 degrees to the right.](images/drawings/maths-numbers.svg)
 
 So "how far must I turn?" is only a subtraction:
 
@@ -46,7 +46,7 @@ Every place on Earth has two numbers. **Latitude** says how far north or south i
 
 Now draw three points on a globe: you, the Kaaba and the North Pole. They make a triangle. Its sides are bent, because the Earth is round, but the rules for such triangles have been known for many centuries. About a thousand years ago, Muslim scholars such as al-Biruni already used them to calculate the qibla.
 
-![You, the Kaaba and the North Pole make a triangle on the globe. The east part and the north part together give a direction.](docs/images/drawings/maths-triangle.svg)
+![You, the Kaaba and the North Pole make a triangle on the globe. The east part and the north part together give a direction.](images/drawings/maths-triangle.svg)
 
 The rules tell us how much of the way sets off towards the east, and how much towards the north:
 
@@ -126,7 +126,7 @@ Longer is better. The app assumes that the ends of a wall on the map can be wron
 
 **A tower** depends on where *you* stand:
 
-![Near the tower, a small mistake about your spot changes the direction a lot. Far away, the same mistake hardly matters.](docs/images/drawings/maths-distance.svg)
+![Near the tower, a small mistake about your spot changes the direction a lot. Far away, the same mistake hardly matters.](images/drawings/maths-distance.svg)
 
 ```math
 \text{possible error} = \arcsin\!\left(\frac{\text{mistake in the spots}}{\text{distance to the tower}}\right)
@@ -176,12 +176,12 @@ If the total is 8 degrees or less, and the app has found no other problem, the r
 
 | What | Where |
 |---|---|
-| Direction to the Kaaba | [Geo.kt](app/src/main/java/app/qibla/core/Geo.kt) |
-| Sun and moon | [Sky.kt](app/src/main/java/app/qibla/core/Sky.kt) |
-| Compass north | [Magnetic.kt](app/src/main/java/app/qibla/core/Magnetic.kt) |
-| Streets, walls and towers | [MapLine.kt](app/src/main/java/app/qibla/core/MapLine.kt) |
-| Following your turn | [Inertial.kt](app/src/main/java/app/qibla/core/Inertial.kt) and [Tracker.kt](app/src/main/java/app/qibla/core/Tracker.kt) |
-| How sure the app is | [Quality.kt](app/src/main/java/app/qibla/core/Quality.kt) |
-| The tests | [CoreTest.kt](app/src/test/java/app/qibla/core/CoreTest.kt) |
+| Direction to the Kaaba | [Geo.kt](../app/src/main/java/app/qibla/core/Geo.kt) |
+| Sun and moon | [Sky.kt](../app/src/main/java/app/qibla/core/Sky.kt) |
+| Compass north | [Magnetic.kt](../app/src/main/java/app/qibla/core/Magnetic.kt) |
+| Streets, walls and towers | [MapLine.kt](../app/src/main/java/app/qibla/core/MapLine.kt) |
+| Following your turn | [Inertial.kt](../app/src/main/java/app/qibla/core/Inertial.kt) and [Tracker.kt](../app/src/main/java/app/qibla/core/Tracker.kt) |
+| How sure the app is | [Quality.kt](../app/src/main/java/app/qibla/core/Quality.kt) |
+| The tests | [CoreTest.kt](../app/src/test/java/app/qibla/core/CoreTest.kt) |
 
 The sun and moon formulas come from the book *Astronomical Algorithms* by Jean Meeus.

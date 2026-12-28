@@ -43,10 +43,10 @@ A few rules keep the app what it is:
 | Folder | What is in it |
 |---|---|
 | `app` | The Android app. The calculations are in `app/src/main/java/app/qibla/core` and can be tested without a phone. |
-| `docs` | All pictures: `screenshots` of the app and `drawings` for the guides |
+| `docs` | How the app works, the maths behind it, and all pictures |
 | `release` | Sending a version to the testers, with the notes for each version in `release/notes` |
 | `website` | The [website](https://ramezch.github.io/qibla/) |
 
-`PRIVACY.md`, `HOW-IT-WORKS.md` and `THE-MATHS.md` must stay where they are, because Google Play and shared links point to them.
+`PRIVACY.md` must stay where it is, because Google Play links to it.
 
 By contributing, you agree that your work is shared under the [GPL-3.0](LICENSE).
