@@ -31,6 +31,8 @@ A simple Android app that shows the direction of the qibla, with or without inte
 
 With the sun, the moon or the map, you first line the phone up with something you can see. The app then tells you how far to turn, and the phone's motion sensor follows you round to the qibla. After a short time, or if you leave the app, it asks you to line up again.
 
+Want to know why this works, and what can go wrong? [How it works, in everyday words](HOW-IT-WORKS.md) explains each way without jargon.
+
 ## How far to trust it
 
 - **Green** means you face the qibla and the reading looks good. A doubtful reading never turns green.
