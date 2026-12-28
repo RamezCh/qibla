@@ -24,6 +24,8 @@ The app does the same.
 
 Then the app tells you how far to turn.
 
+Curious about the calculations? [The maths, for the curious](THE-MATHS.md) explains the formulas in simple terms, with an example you can check yourself.
+
 **What if my location is a little wrong?** It hardly matters when you are far from Makkah. If you are 4,000 km away and your location is wrong by a whole kilometre, the direction changes by much less than one degree. Close to the Kaaba it does matter, and there the app tells you when it can't show a direction.
 
 **Why does the direction look odd on a flat map?** The app uses the shortest way over the round Earth. Stretch a string over a globe from New York to Makkah and it sets off towards the northeast, although Makkah is further south. A flat map hides this.
