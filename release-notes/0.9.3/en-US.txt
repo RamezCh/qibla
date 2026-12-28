@@ -1,0 +1,1 @@
+New: the app now also speaks Indonesian, Urdu, Hindi, Bengali, Turkish and French. Tap the globe to choose your language.
