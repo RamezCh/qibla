@@ -54,6 +54,7 @@
   <section class="band" id="video">
     <div class="wrap">
       <h2>{{videoTitle}}</h2>
+      <p class="lead">{{videoIntro}}</p>
       <video class="wide" controls playsinline muted preload="none" width="1920" height="1080" poster="{{root}}assets/qibla-demo-wide.webp" aria-label="{{videoAlt}}"><source src="{{root}}assets/qibla-demo-wide.mp4" type="video/mp4"></video>
       <video class="tall" controls playsinline muted preload="none" width="1080" height="1920" poster="{{root}}assets/qibla-demo-tall.webp" aria-label="{{videoAlt}}"><source src="{{root}}assets/qibla-demo-tall.mp4" type="video/mp4"></video>
     </div>
@@ -72,20 +73,25 @@
 
   <section class="wrap rule" id="screens">
     <h2>{{screensTitle}}</h2>
+    <p class="lead">{{screensIntro}}</p>
     <ul class="grid screens">
-      <li><img src="{{root}}assets/arrow.webp" width="640" height="1226" loading="lazy" alt="{{screenArrowAlt}}"><p>{{screenArrow}}</p></li>
-      <li><img src="{{root}}assets/map.webp" width="640" height="1226" loading="lazy" alt="{{screenMapAlt}}"><p>{{screenMap}}</p></li>
-      <li><img src="{{root}}assets/warning.webp" width="640" height="1226" loading="lazy" alt="{{screenWarningAlt}}"><p>{{screenWarning}}</p></li>
-      <li><img src="{{root}}assets/room.webp" width="640" height="1226" loading="lazy" alt="{{screenRoomAlt}}"><p>{{screenRoom}}</p></li>
+      <li><img src="{{root}}assets/arrow.webp" width="640" height="1226" loading="lazy" alt="{{screenArrowAlt}}"><h3>{{screenArrow}}</h3><p>{{screenArrowText}}</p></li>
+      <li><img src="{{root}}assets/map.webp" width="640" height="1226" loading="lazy" alt="{{screenMapAlt}}"><h3>{{screenMap}}</h3><p>{{screenMapText}}</p></li>
+      <li><img src="{{root}}assets/warning.webp" width="640" height="1226" loading="lazy" alt="{{screenWarningAlt}}"><h3>{{screenWarning}}</h3><p>{{screenWarningText}}</p></li>
+      <li><img src="{{root}}assets/room.webp" width="640" height="1226" loading="lazy" alt="{{screenRoomAlt}}"><h3>{{screenRoom}}</h3><p>{{screenRoomText}}</p></li>
     </ul>
     <p class="small">{{mapCredit}}</p>
   </section>
 
   <section class="mint" id="privacy">
-    <div class="wrap three">
-      <div><h2>{{honest}}</h2><p>{{honestText}}</p></div>
-      <div><h2>{{offline}}</h2><p>{{offlineText}}</p></div>
-      <div><h2>{{private}}</h2><p>{{privateText}}</p><p><a href="{{root}}privacy/">{{privacyLink}}</a></p></div>
+    <div class="wrap">
+      <h2>{{notesTitle}}</h2>
+      <p class="lead">{{notesIntro}}</p>
+      <ul class="grid three">
+        <li><h3>{{honest}}</h3><p>{{honestText}}</p></li>
+        <li><h3>{{offline}}</h3><p>{{offlineText}}</p></li>
+        <li><h3>{{private}}</h3><p>{{privateText}} <a href="{{root}}privacy/">{{privacyLink}}</a></p></li>
+      </ul>
     </div>
   </section>
 </main>
