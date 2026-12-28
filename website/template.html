@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="{{code}}" dir="{{dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="theme-color" content="#FAFAF7">
+<link rel="canonical" href="{{url}}">
+{{alternates}}
+<link rel="icon" href="{{root}}assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{root}}assets/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:image" content="{{site}}assets/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="{{root}}assets/roboto.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{root}}assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+
+<header class="wrap top">
+  <a class="brand" href="{{home}}"><img src="{{root}}assets/icon.svg" width="36" height="36" alt="">Qibla</a>
+  <nav aria-label="{{navLabel}}">
+    <a href="#video">{{navVideo}}</a>
+    <a href="#ways">{{navWays}}</a>
+    <a href="#privacy">{{navPrivacy}}</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="wrap hero">
+    <div>
+      <h1>{{headline}}</h1>
+      <p class="lead">{{intro}}</p>
+      <div class="actions">{{store}}<a class="button {{watchStyle}}" href="#video">{{watch}}</a></div>
+      {{status}}
+    </div>
+    <svg class="dial" viewBox="18 0 404 424" role="img" aria-label="{{dialAlt}}">
+      <defs><linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DDE8F1"/><stop offset="1" stop-color="#B4CBEB"/></linearGradient></defs>
+      <path d="M220 220L136 40A199 199 0 0 1 304 40Z" fill="url(#beam)"/>
+      <circle cx="220" cy="220" r="199" fill="none" stroke="#0B6B50" stroke-width="5"/>
+      <g class="needle">
+        <path d="M220 78L289 318L220 272L151 318Z" fill="#0B6B50"/>
+        <rect x="201" y="3" width="38" height="38" rx="5" fill="#1B1B1B" stroke="#D9A93A" stroke-width="3"/>
+        <path d="M202 14H238" stroke="#D9A93A" stroke-width="4"/>
+      </g>
+    </svg>
+  </section>
+
+  <section class="band" id="video">
+    <div class="wrap">
+      <h2>{{videoTitle}}</h2>
+      <p class="lead">{{videoIntro}}</p>
+      <video class="wide" controls playsinline muted preload="none" width="1920" height="1080" poster="{{root}}assets/qibla-demo-wide.webp" aria-label="{{videoAlt}}"><source src="{{root}}assets/qibla-demo-wide.mp4" type="video/mp4"></video>
+      <video class="tall" controls playsinline muted preload="none" width="1080" height="1920" poster="{{root}}assets/qibla-demo-tall.webp" aria-label="{{videoAlt}}"><source src="{{root}}assets/qibla-demo-tall.mp4" type="video/mp4"></video>
+    </div>
+  </section>
+
+  <section class="wrap" id="ways">
+    <h2>{{waysTitle}}</h2>
+    <p class="lead">{{waysIntro}}</p>
+    <ul class="grid">
+      <li><svg viewBox="62 56 200 208" aria-hidden="true"><circle cx="162" cy="168" r="86" fill="none" stroke="#0B6B50" stroke-width="5"/><rect x="149" y="69" width="26" height="26" rx="3" fill="#1B1B1B"/><rect x="149" y="76" width="26" height="4" fill="#D9A93A"/><g transform="translate(162 172)"><rect class="phone" x="-20" y="-38" width="40" height="76" rx="8"/><path d="M0-24L12 14L0 6L-12 14Z" fill="#0B6B50"/></g></svg><h3>{{compass}}</h3><p>{{compassText}}</p></li>
+      <li><svg viewBox="332 38 200 208" aria-hidden="true"><circle cx="358" cy="65" r="22" fill="#F4B63F"/><path d="M384 122L525.4 207" stroke="#B9BDB6" stroke-width="8"/><path d="M384 124V86" stroke="#1B1B1B" stroke-width="6" stroke-linecap="round"/><g transform="translate(463.4 199.5) rotate(121)"><rect class="phone" x="-20" y="-38" width="40" height="76" rx="8"/><path d="M0-24L12 14L0 6L-12 14Z" fill="#E07B00"/></g><path d="M441.9 161.5L507.1 200.6" stroke="#E07B00" stroke-width="5"/></svg><h3>{{sun}}</h3><p>{{sunText}}</p></li>
+      <li><svg viewBox="646 54 200 208" aria-hidden="true"><path d="M754 58a30 30 0 1 0 28 42a24 24 0 0 1-28-42z" fill="#9AA6B8"/><path d="M746 124V166" stroke="#E07B00" stroke-width="4" stroke-dasharray="3 9" stroke-linecap="round"/><g transform="translate(746 220)"><rect class="phone" x="-20" y="-38" width="40" height="76" rx="8"/><path d="M0-24L12 14L0 6L-12 14Z" fill="#E07B00"/></g></svg><h3>{{moon}}</h3><p>{{moonText}}</p></li>
+      <li><svg viewBox="938 62 200 208" aria-hidden="true"><path d="M946 70H1130V128H946Z" fill="#D3D1C8"/><path d="M946 128H1130" stroke="#E07B00" stroke-width="7" stroke-linecap="round"/><path d="M1038 144V172" stroke="#E07B00" stroke-width="4" stroke-dasharray="3 9" stroke-linecap="round"/><g transform="translate(1038 226)"><rect class="phone" x="-20" y="-38" width="40" height="76" rx="8"/><path d="M0-24L12 14L0 6L-12 14Z" fill="#E07B00"/></g></svg><h3>{{map}}</h3><p>{{mapText}}</p></li>
+    </ul>
+  </section>
+
+  <section class="wrap rule" id="screens">
+    <h2>{{screensTitle}}</h2>
+    <p class="lead">{{screensIntro}}</p>
+    <ul class="grid screens">
+      <li><img src="{{root}}assets/arrow.webp" width="640" height="1226" loading="lazy" alt="{{screenArrowAlt}}"><h3>{{screenArrow}}</h3><p>{{screenArrowText}}</p></li>
+      <li><img src="{{root}}assets/map.webp" width="640" height="1226" loading="lazy" alt="{{screenMapAlt}}"><h3>{{screenMap}}</h3><p>{{screenMapText}}</p></li>
+      <li><img src="{{root}}assets/warning.webp" width="640" height="1226" loading="lazy" alt="{{screenWarningAlt}}"><h3>{{screenWarning}}</h3><p>{{screenWarningText}}</p></li>
+      <li><img src="{{root}}assets/room.webp" width="640" height="1226" loading="lazy" alt="{{screenRoomAlt}}"><h3>{{screenRoom}}</h3><p>{{screenRoomText}}</p></li>
+    </ul>
+    <p class="small">{{mapCredit}}</p>
+  </section>
+
+  <section class="mint" id="privacy">
+    <div class="wrap">
+      <h2>{{notesTitle}}</h2>
+      <p class="lead">{{notesIntro}}</p>
+      <ul class="grid three">
+        <li><h3>{{honest}}</h3><p>{{honestText}}</p></li>
+        <li><h3>{{offline}}</h3><p>{{offlineText}}</p></li>
+        <li><h3>{{private}}</h3><p>{{privateText}} <a href="{{root}}privacy/">{{privacyLink}}</a></p></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+{{footerHtml}}
+</body>
+</html>
