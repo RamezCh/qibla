@@ -19,7 +19,7 @@ You can skip every formula and still follow along, because the words around it e
 
 Stand still and turn once around: that is 360 degrees. The app counts from north, clockwise. North is 0, east is 90, south is 180 and west is 270.
 
-![Every direction is a number: north 0, east 90, south 180, west 270. In London, from the shadow at 68 degrees to the qibla at 119 degrees is 51 degrees to the right.](docs/images/maths-numbers.svg)
+![Every direction is a number: north 0, east 90, south 180, west 270. In London, from the shadow at 68 degrees to the qibla at 119 degrees is 51 degrees to the right.](docs/images/drawings/maths-numbers.svg)
 
 So "how far must I turn?" is only a subtraction:
 
@@ -46,7 +46,7 @@ Every place on Earth has two numbers. **Latitude** says how far north or south i
 
 Now draw three points on a globe: you, the Kaaba and the North Pole. They make a triangle. Its sides are bent, because the Earth is round, but the rules for such triangles have been known for many centuries. About a thousand years ago, Muslim scholars such as al-Biruni already used them to calculate the qibla.
 
-![You, the Kaaba and the North Pole make a triangle on the globe. The east part and the north part together give a direction.](docs/images/maths-triangle.svg)
+![You, the Kaaba and the North Pole make a triangle on the globe. The east part and the north part together give a direction.](docs/images/drawings/maths-triangle.svg)
 
 The rules tell us how much of the way sets off towards the east, and how much towards the north:
 
@@ -126,7 +126,7 @@ Longer is better. The app assumes that the ends of a wall on the map can be wron
 
 **A tower** depends on where *you* stand:
 
-![Near the tower, a small mistake about your spot changes the direction a lot. Far away, the same mistake hardly matters.](docs/images/maths-distance.svg)
+![Near the tower, a small mistake about your spot changes the direction a lot. Far away, the same mistake hardly matters.](docs/images/drawings/maths-distance.svg)
 
 ```math
 \text{possible error} = \arcsin\!\left(\frac{\text{mistake in the spots}}{\text{distance to the tower}}\right)

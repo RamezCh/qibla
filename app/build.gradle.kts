@@ -9,8 +9,8 @@ plugins {
 val signing = file("${System.getProperty("user.home")}/.qibla-signing/upload.properties").takeIf { it.exists() }
     ?.let { f -> Properties().apply { f.inputStream().use(::load) } }
 
-// The newest folder in release-notes is the version: 0.9.4 gets the version code 904, and 1.2.3 gets 10203.
-val appVersion = rootDir.resolve("release-notes").list().orEmpty().filter { Regex("""\d+\.\d+\.\d+""").matches(it) }
+// The newest folder in release/notes is the version: 0.9.4 gets the version code 904, and 1.2.3 gets 10203.
+val appVersion = rootDir.resolve("release/notes").list().orEmpty().filter { Regex("""\d+\.\d+\.\d+""").matches(it) }
     .maxBy { it.split(".").fold(0) { code, part -> code * 100 + part.toInt() } }
 
 android {

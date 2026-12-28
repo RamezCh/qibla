@@ -38,6 +38,15 @@ A few rules keep the app what it is:
 - **Both languages.** New text goes in `app/src/main/res/values/strings.xml` and `values-ar/strings.xml`. If you don't speak one of them, say so in the pull request.
 - **No private places** in code, tests or screenshots.
 
-The calculations are in `app/src/main/java/app/qibla/core` and can be tested without a phone.
+## Where things are
+
+| Folder | What is in it |
+|---|---|
+| `app` | The Android app. The calculations are in `app/src/main/java/app/qibla/core` and can be tested without a phone. |
+| `docs` | All pictures: `screenshots` of the app and `drawings` for the guides |
+| `release` | Sending a version to the testers, with the notes for each version in `release/notes` |
+| `website` | The [website](https://ramezch.github.io/qibla/) |
+
+`PRIVACY.md`, `HOW-IT-WORKS.md` and `THE-MATHS.md` must stay where they are, because Google Play and shared links point to them.
 
 By contributing, you agree that your work is shared under the [GPL-3.0](LICENSE).

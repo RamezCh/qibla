@@ -5,22 +5,22 @@
 A simple Android app that shows the direction of the qibla, with or without internet, in English, Arabic, Indonesian, Urdu, Hindi, Bengali, Turkish, French and German. It tells you when a reading can't be trusted and offers another way.
 
 <p>
-  <img src="docs/images/arrow.png" width="24%" alt="A green arrow and the words: You are facing the qibla">
-  <img src="docs/images/map.png" width="24%" alt="A map with a green line towards the qibla and a blue beam for the way you face">
-  <img src="docs/images/warning.png" width="24%" alt="A grey arrow and the words: Don't rely on this. Metal, magnets or electronics nearby disturb the compass">
-  <img src="docs/images/room.png" width="24%" alt="An outer wall chosen on the map, with instructions for pointing the phone at it">
+  <img src="docs/images/screenshots/arrow.png" width="24%" alt="A green arrow and the words: You are facing the qibla">
+  <img src="docs/images/screenshots/map.png" width="24%" alt="A map with a green line towards the qibla and a blue beam for the way you face">
+  <img src="docs/images/screenshots/warning.png" width="24%" alt="A grey arrow and the words: Don't rely on this. Metal, magnets or electronics nearby disturb the compass">
+  <img src="docs/images/screenshots/room.png" width="24%" alt="An outer wall chosen on the map, with instructions for pointing the phone at it">
 </p>
 <p>
-  <img src="docs/images/arrow-ar.png" width="24%" alt="The arrow in Arabic">
-  <img src="docs/images/map-ar.png" width="24%" alt="The map in Arabic">
-  <img src="docs/images/ways-ar.png" width="24%" alt="The list of ways in Arabic">
+  <img src="docs/images/screenshots/arrow-ar.png" width="24%" alt="The arrow in Arabic">
+  <img src="docs/images/screenshots/map-ar.png" width="24%" alt="The map in Arabic">
+  <img src="docs/images/screenshots/ways-ar.png" width="24%" alt="The list of ways in Arabic">
 </p>
 
 <sub>Screenshots from a virtual phone placed at Trafalgar Square, London. Map © OpenMapTiles, data © OpenStreetMap contributors.</sub>
 
 ## Four ways to find it
 
-![Compass: turn until the arrow is green. Sun: lay the long edge along a thin, straight shadow. Moon: face the moon. Map: tap a wall, street or landmark, then point the phone to match.](docs/images/ways.svg)
+![Compass: turn until the arrow is green. Sun: lay the long edge along a thin, straight shadow. Moon: face the moon. Map: tap a wall, street or landmark, then point the phone to match.](docs/images/drawings/ways.svg)
 
 | Way | Good for | Works offline | Disturbed by metal or magnets |
 |---|---|---|---|
