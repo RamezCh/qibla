@@ -9,6 +9,10 @@ plugins {
 val signing = file("${System.getProperty("user.home")}/.qibla-signing/upload.properties").takeIf { it.exists() }
     ?.let { f -> Properties().apply { f.inputStream().use(::load) } }
 
+// The newest folder in release-notes is the version: 0.9.4 gets the version code 904, and 1.2.3 gets 10203.
+val appVersion = rootDir.resolve("release-notes").list().orEmpty().filter { Regex("""\d+\.\d+\.\d+""").matches(it) }
+    .maxBy { it.split(".").fold(0) { code, part -> code * 100 + part.toInt() } }
+
 android {
     namespace = "app.qibla"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -16,8 +20,8 @@ android {
         applicationId = "io.github.ramezch.qibla"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.9.3"
+        versionCode = appVersion.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
+        versionName = appVersion
     }
     buildFeatures { compose = true }
     if (signing != null) signingConfigs.create("upload") {
