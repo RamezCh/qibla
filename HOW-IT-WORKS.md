@@ -20,6 +20,8 @@ The app does the same.
 1. **Where is the Kaaba from here?** The Kaaba doesn't move, and your phone knows roughly where you are. From those two places the app works out the direction. This is only maths, and it needs no internet.
 2. **Which way are you facing?** This is the hard part, because a phone doesn't simply know it. The compass, the sun, the moon and the map are four different ways to find out.
 
+![1. Where is the Kaaba from here? 2. Which way are you facing? 3. Turn by the difference.](docs/images/how-idea.svg)
+
 Then the app tells you how far to turn.
 
 **What if my location is a little wrong?** It hardly matters when you are far from Makkah. If you are 4,000 km away and your location is wrong by a whole kilometre, the direction changes by much less than one degree. Close to the Kaaba it does matter, and there the app tells you when it can't show a direction.
@@ -33,6 +35,8 @@ Then the app tells you how far to turn.
 A compass needle doesn't point exactly to the North Pole. The difference depends on where you are, and scientists publish it for the whole world. The app corrects for it.
 
 **What can go wrong.** The sensor can't tell the Earth from any other magnet. A car, a steel beam, a radiator, a speaker, a laptop or a magnetic phone case can pull it to the side. This is why a compass is often wrong indoors.
+
+![Away from metal the needle points north. Near metal or a magnet it is pulled to the side.](docs/images/how-compass.svg)
 
 **How the app watches out for that.**
 
@@ -49,6 +53,8 @@ When it notices a problem, it tells you not to rely on the reading, or that the 
 
 You lay the phone along a shadow, with its top pointing away from the object that casts it. Now the app knows which way the phone points. Metal and magnets make no difference.
 
+![1. Lay the phone along a thin shadow, its top pointing away from the pole. 2. Turn as the app says. A wide shadow is not exact enough.](docs/images/how-sun.svg)
+
 You never need to look at the sun, and you never should.
 
 **What can go wrong.**
@@ -64,6 +70,8 @@ The app doesn't offer the sun when it is very low or almost overhead, because th
 
 **How it works.** The same idea as the sun, without the shadow. The app works out where the moon is for your place and time. You hold the phone flat and turn until you and the top of the phone face the moon. Now the app knows which way the phone points.
 
+![1. Face the moon with the phone flat and tap the button. 2. Turn as the app says. The moon stays where it is. Keep the phone flat, don't lift it.](docs/images/how-moon.svg)
+
 The moon is not the qibla. It is only a signpost whose direction the app knows. After you line up with it, the app tells you how far to turn.
 
 **What can go wrong.**
@@ -77,6 +85,8 @@ The app offers the moon only after dark, when it is neither too low nor too high
 ## Map
 
 **How it works.** Streets and walls don't move, and the map knows which way they run. If you point the phone the same way as a street you can see, the app knows which way the phone points. Metal and magnets make no difference.
+
+![Street: point the phone the same way as the arrows. Room: point it at your outer wall. Tower: point it straight at it.](docs/images/how-map.svg)
 
 There are three ways to do it:
 
@@ -99,9 +109,15 @@ With the sun, the moon or the map, you line up once and tap "My phone is in posi
 
 It does this with its motion sensor. Think of walking through your own house with your eyes closed. For a short while you know very well which way you face, but the longer you walk, the less sure you are. The phone is the same, so **after two minutes at most, the app asks you to line up again.** It also asks again if you leave the app.
 
+![Just lined up, the phone is quite sure which way it points. After two minutes it is less sure, so line up again.](docs/images/how-turning.svg)
+
 Some phones don't have this sensor. The app then only tells you how many degrees to turn, and you turn by yourself.
 
 ## What green means
+
+![Grey arrow: don't rely on this. Black arrow: follow it and keep turning. Green arrow: you are facing the qibla.](docs/images/how-green.svg)
+
+Grey means the app doesn't trust the reading. Black (white if your phone uses dark colours) means follow the arrow, and the app says so if the reading is uncertain.
 
 Green means two things together: the arrow is within 3 degrees of straight ahead, and the app thinks its reading is good, which means off by about 8 degrees at most.
 
