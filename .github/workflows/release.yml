@@ -2,6 +2,7 @@ name: Release
 
 # Started by hand only. release/README.md explains how it works and how it was set up.
 on:
+  push: {branches: [claude/project-thread-tz65np]} # temporary, to try the build before merging
   workflow_dispatch:
     inputs:
       what:
