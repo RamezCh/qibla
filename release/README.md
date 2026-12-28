@@ -18,7 +18,7 @@ If a version was sent and has a problem, fix it under the next number. Google ne
 
 ## Set up once
 
-1. Run `setup-google.sh` in [Google Cloud Shell](https://shell.cloud.google.com). It prints two lines that are not secret. Add them as variables of the [`closed-test` environment](https://github.com/RamezCh/qibla/settings/environments).
+1. In [Google Cloud Shell](https://shell.cloud.google.com), run `bash <(curl -sL https://raw.githubusercontent.com/RamezCh/qibla/main/release/setup-google.sh)`. It prints two lines that are not secret. Add them as variables of the [`closed-test` environment](https://github.com/RamezCh/qibla/settings/environments).
 2. In Play Console, open **Users and permissions** and invite the printed `GOOGLE_ACCOUNT` address for this app only, with **View app information (read-only)** and **Release apps to testing tracks**.
 3. Add the secrets `UPLOAD_KEY` (the key file in base64) and `UPLOAD_KEY_PASSWORD` to the same environment.
 4. If there are several closed tests, add a variable `PLAY_TRACK` with the name of the one to use.
