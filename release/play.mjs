@@ -11,24 +11,24 @@ const LANGUAGES = ['ar', 'bn-BD', 'de-DE', 'en-US', 'fr-FR', 'hi-IN', 'id', 'tr-
 const LIMIT = 500 // Google's limit for each language
 const NOT_CLOSED = ['production', 'beta', 'internal', 'qa'] // public, open and internal
 
-/** The newest folder in release-notes is the version. app/build.gradle.kts uses the same rule. */
-export function readRelease(dir = fileURLToPath(new URL('../release-notes/', import.meta.url))) {
+/** The newest folder in release/notes is the version. app/build.gradle.kts uses the same rule. */
+export function readRelease(dir = fileURLToPath(new URL('./notes/', import.meta.url))) {
   const versions = readdirSync(dir).filter(name => /^\d+\.\d+\.\d+$/.test(name)).map(name => name.split('.').map(Number))
-  if (!versions.length) throw new Error('release-notes has no version folder, such as 0.9.4.')
+  if (!versions.length) throw new Error('release/notes has no version folder, such as 0.9.4.')
   const parts = versions.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).at(-1)
   const version = parts.join('.')
   if (parts[1] > 99 || parts[2] > 99) throw new Error(`${version}: the second and third numbers can go up to 99.`)
   const notes = {}
   for (const file of readdirSync(`${dir}/${version}`)) {
     const language = file.replace(/\.txt$/, '')
-    if (!LANGUAGES.includes(language)) throw new Error(`release-notes/${version}/${file}: expected one of ${LANGUAGES.join(', ')}, ending in .txt.`)
+    if (!LANGUAGES.includes(language)) throw new Error(`release/notes/${version}/${file}: expected one of ${LANGUAGES.join(', ')}, ending in .txt.`)
     const text = readFileSync(`${dir}/${version}/${file}`, 'utf8').replaceAll('\r\n', '\n').trim()
     const length = [...text].length
-    if (!length || length > LIMIT) throw new Error(`release-notes/${version}/${file} has ${length} characters. Allowed are 1 to ${LIMIT}.`)
+    if (!length || length > LIMIT) throw new Error(`release/notes/${version}/${file} has ${length} characters. Allowed are 1 to ${LIMIT}.`)
     notes[language] = text
   }
   const missing = LANGUAGES.filter(language => !notes[language])
-  if (missing.length) throw new Error(`release-notes/${version} is missing ${missing.join(', ')}.`)
+  if (missing.length) throw new Error(`release/notes/${version} is missing ${missing.join(', ')}.`)
   return { version, code: parts[0] * 10000 + parts[1] * 100 + parts[2], notes }
 }
 

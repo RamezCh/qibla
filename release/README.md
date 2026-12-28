@@ -1,6 +1,6 @@
 # Releasing to the closed test
 
-1. Add a folder with the next version number to `release-notes`, for example `release-notes/0.9.4`, with one text file for each language, up to 500 characters each. Copy the previous folder to start. The folder name sets the version everywhere, so there is no other number to change.
+1. Add a folder with the next version number to `release/notes`, for example `release/notes/0.9.4`, with one text file for each language, up to 500 characters each. Copy the previous folder to start. The folder name sets the version everywhere, so there is no other number to change.
 2. Merge it into `main`.
 3. On GitHub, open **Actions**, **Release**, **Run workflow**, choose **Release to testers** and press **Run workflow**.
 
