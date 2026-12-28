@@ -2,7 +2,7 @@
 
 This is for anyone who read [how Qibla finds the direction](HOW-IT-WORKS.md) and asked "yes, but how does it *calculate* that?"
 
-You can skip every grey formula box and still follow along. The words before each box say the same thing.
+You can skip every formula and still follow along, because the words around it explain the same thing.
 
 - [Directions are numbers](#directions-are-numbers)
 - [Two tools: sine and cosine](#two-tools-sine-and-cosine)
@@ -27,7 +27,7 @@ So "how far must I turn?" is only a subtraction:
 \text{turn} = \text{qibla} - \text{the way you face}
 ```
 
-If the answer is more than 180, the other way round is shorter, so the app takes away 360. If you face 350 and the qibla is at 10, then 10 − 350 = −340. That is the same as 20 to the right.
+If the answer is more than 180, the other way round is shorter, so the app adds or takes away 360. If you face 350 and the qibla is at 10, then 10 − 350 = −340. Add 360 and you get 20 to the right.
 
 ## Two tools: sine and cosine
 
