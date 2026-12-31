@@ -1,0 +1,3 @@
+Uygulamayı yeniden açtığınızda konumunuz bulunurken artık başlangıç sayfası görünmez.
+Yerinizi haritada işaretlemek daha kolay: haritayı iğnenin altında kaydırın ve onaylayın. İstediğiniz zaman değiştirin veya kaldırın.
+Uygulama daha akıcı açılır ve çalışır.

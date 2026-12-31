@@ -92,9 +92,11 @@
     <string name="comma">", "</string>
     <string name="place_pinned">Your spot on the map</string>
     <string name="spot_set">Set my spot</string>
-    <string name="spot_cancel">Cancel</string>
-    <string name="spot_tap">Tap exactly where you are</string>
-    <string name="spot_hint">Move the map and zoom in to find your building. The app keeps this spot until you travel away.</string>
+    <string name="spot_slide">Move the map until the pin is where you are</string>
+    <string name="spot_here">This is my spot</string>
+    <string name="spot_move">Move my spot</string>
+    <string name="spot_remove">Remove my spot</string>
+    <string name="spot_hint">Zoom in to find your building. The app forgets this spot when you leave the app.</string>
     <string name="spot_doubt">Your phone is unsure where you are, by about %1$d m. Tap “Set my spot” to fix it.</string>
     <string name="map_recentre">Back to my location</string>
     <string name="you_face">You face %1$d°</string>

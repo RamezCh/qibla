@@ -97,8 +97,8 @@ data class Facing(val heading: Double, val trusted: Boolean)
 @Composable
 fun QiblaMap(
     place: Place, areas: MapAreas, facing: Facing?, threeD: Boolean, modifier: Modifier,
-    line: MapLine? = null, zone: Boolean = false, topInset: Dp = 0.dp, onTap: ((MapLibreMap, LatLng) -> Unit)? = null,
-) = key(rememberAnchor(place)) { MapHere(place, areas, facing, threeD, modifier, line, zone, topInset, onTap) }
+    line: MapLine? = null, zone: Boolean = false, topInset: Dp = 0.dp, onMap: (MapLibreMap) -> Unit = {}, onTap: ((MapLibreMap, LatLng) -> Unit)? = null,
+) = key(rememberAnchor(place)) { MapHere(place, areas, facing, threeD, modifier, line, zone, topInset, onMap, onTap) }
 
 /** Changes only when you are somewhere else, so the map and anything picked on it never belong to the previous place. */
 @Composable
@@ -112,10 +112,11 @@ fun rememberAnchor(place: Place): Place {
 @Composable
 private fun MapHere(
     place: Place, areas: MapAreas, facing: Facing?, threeD: Boolean, modifier: Modifier,
-    line: MapLine?, zone: Boolean, topInset: Dp, onTap: ((MapLibreMap, LatLng) -> Unit)?,
+    line: MapLine?, zone: Boolean, topInset: Dp, onMap: (MapLibreMap) -> Unit, onTap: ((MapLibreMap, LatLng) -> Unit)?,
 ) {
     val back = stringResource(R.string.map_recentre)
     val density = LocalDensity.current.density
+    areas.start()
     val view = rememberMapView()
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
@@ -138,6 +139,7 @@ private fun MapHere(
             m.addOnCameraMoveStartedListener { why -> if (why == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) follows = false }
             m.setStyle(areas.style(here.at)) { s -> addLayers(s, density); style = s }
             map = m
+            onMap(m)
         }
     }
     LaunchedEffect(style, place.at, place.errorMetres) {

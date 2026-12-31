@@ -1,0 +1,3 @@
+# Prepares the app's own code when it is installed, so the first openings are faster. The libraries bring their own lists.
+HSPLapp/qibla/**->**(**)**
+Lapp/qibla/**;

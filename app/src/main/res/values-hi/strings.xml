@@ -93,9 +93,11 @@
     <string name="comma">", "</string>
     <string name="place_pinned">नक़्शे पर आपकी जगह</string>
     <string name="spot_set">मेरी जगह तय करें</string>
-    <string name="spot_cancel">रद्द करें</string>
-    <string name="spot_tap">ठीक वहाँ टैप करें जहाँ आप हैं</string>
-    <string name="spot_hint">अपनी इमारत ढूँढने के लिए नक़्शे को खिसकाएँ और बड़ा करें। जब तक आप दूर नहीं जाते, ऐप यही जगह इस्तेमाल करता है।</string>
+    <string name="spot_slide">नक़्शे को तब तक खिसकाएँ जब तक पिन आपकी जगह पर न आ जाए</string>
+    <string name="spot_here">मैं यहाँ हूँ</string>
+    <string name="spot_move">मेरी जगह बदलें</string>
+    <string name="spot_remove">मेरी जगह हटाएँ</string>
+    <string name="spot_hint">अपनी इमारत ढूँढने के लिए नक़्शा बड़ा करें। ऐप से बाहर जाने पर ऐप यह जगह भूल जाता है।</string>
     <string name="spot_doubt">आपके फ़ोन को पक्का पता नहीं कि आप कहाँ हैं, लगभग %1$d मीटर का फ़र्क़ हो सकता है। इसे ठीक करने के लिए “मेरी जगह तय करें” पर टैप करें।</string>
     <string name="map_recentre">मेरी जगह पर वापस जाएँ</string>
     <string name="you_face">आपका रुख़ %1$d°</string>

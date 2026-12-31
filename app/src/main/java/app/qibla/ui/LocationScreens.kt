@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
@@ -46,7 +47,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.qibla.Language
 import app.qibla.R
+import app.qibla.UiState
 import app.qibla.location.City
+import app.qibla.location.PlaceKind
 import app.qibla.location.Places
 import app.qibla.location.plain
 import java.util.Locale
@@ -107,7 +110,9 @@ fun PrivacyScreen(onBack: () -> Unit) {
 }
 
 @Composable
-fun LocationScreen(places: Places, keep: Boolean, saved: String?, onKeep: (Boolean) -> Unit, onLocate: () -> Unit, onBack: () -> Unit, onCity: (City) -> Unit) {
+fun LocationScreen(places: Places, state: UiState, onKeep: (Boolean) -> Unit, onLocate: () -> Unit, onSpot: () -> Unit, onRemoveSpot: () -> Unit, onBack: () -> Unit, onCity: (City) -> Unit) {
+    val keep = state.keepCity; val saved = state.savedCity
+    val pinned = state.place?.kind == PlaceKind.PINNED
     var query by remember { mutableStateOf("") }
     val language = Language.current(LocalContext.current)
     var asking by rememberSaveable { mutableStateOf(false) }
@@ -125,7 +130,9 @@ fun LocationScreen(places: Places, keep: Boolean, saved: String?, onKeep: (Boole
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp)) {
         Header(R.string.location_title, onBack)
-        Button(onLocate, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 52.dp)) { Text(stringResource(R.string.use_location)) }
+        if (pinned) Button(onRemoveSpot, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 52.dp)) { Text(stringResource(R.string.spot_remove)) }
+        else Button(onLocate, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 52.dp)) { Text(stringResource(R.string.use_location)) }
+        if (state.place != null) FilledTonalButton(onSpot, Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 52.dp)) { Text(stringResource(if (pinned) R.string.spot_move else R.string.spot_set)) }
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.search_city)) }, singleLine = true)
         Row(Modifier.fillMaxWidth().toggleable(keep, role = Role.Switch) { if (it) asking = true else onKeep(false) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

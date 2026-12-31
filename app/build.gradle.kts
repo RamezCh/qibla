@@ -41,7 +41,11 @@ android {
     // Google Play would otherwise leave out Arabic on phones set to English, and the app's own language button would do nothing.
     bundle { language { enableSplit = false } }
     dependenciesInfo { includeInApk = false } // an encrypted block only Google can read
-    androidResources { generateLocaleConfig = true }
+    androidResources {
+        generateLocaleConfig = true
+        // Libraries bring their texts in about 80 languages; only the app's own are kept.
+        localeFilters += listOf("en", "ar", "id", "in", "ur", "hi", "bn", "tr", "fr", "de")
+    }
     packaging { jniLibs { useLegacyPackaging = true } } // compressed, so the file is small enough to share
     // One small file per phone type; current phones use arm64-v8a. A bundle does this by itself and can't be built with splits on.
     val bundling = gradle.startParameter.taskNames.any { "bundle" in it.lowercase() }
