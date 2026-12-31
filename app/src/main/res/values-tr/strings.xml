@@ -93,9 +93,11 @@
     <string name="comma">", "</string>
     <string name="place_pinned">Haritada işaretlediğiniz yer</string>
     <string name="spot_set">Yerimi işaretle</string>
-    <string name="spot_cancel">İptal</string>
-    <string name="spot_tap">Tam bulunduğunuz yere dokunun</string>
-    <string name="spot_hint">Binanızı bulmak için haritayı kaydırın ve yakınlaştırın. Uygulama bu noktayı siz uzaklaşana kadar kullanır.</string>
+    <string name="spot_slide">İğne bulunduğunuz yere gelene kadar haritayı kaydırın</string>
+    <string name="spot_here">Buradayım</string>
+    <string name="spot_move">Yerimi değiştir</string>
+    <string name="spot_remove">İşareti kaldır</string>
+    <string name="spot_hint">Binanızı bulmak için yakınlaştırın. Uygulamadan çıktığınızda bu nokta unutulur.</string>
     <string name="spot_doubt">Telefonunuz yerinizden yaklaşık %1$d m kadar emin değil. Düzeltmek için “Yerimi işaretle” seçeneğine dokunun.</string>
     <string name="map_recentre">Konumuma dön</string>
     <string name="you_face">Baktığınız yön %1$d°</string>

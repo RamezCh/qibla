@@ -41,13 +41,19 @@ class MapAreas(private val context: Context) {
     data class Area(val id: String, val center: LatLon)
 
     private val store = context.getSharedPreferences("areas", Context.MODE_PRIVATE)
+    private val userAgent = "QiblaApp/${context.packageManager.getPackageInfo(context.packageName, 0).versionName} (Android; app.qibla)"
     private val _saving = MutableStateFlow<Saving>(Saving.Idle)
     val saving: StateFlow<Saving> = _saving
 
-    init {
+    private var started = false
+
+    /** Loads the map library. Called on the main thread before a map is shown or saved, and soon after the app opens. */
+    fun start() {
+        if (started) return
+        started = true
         MapLibre.getInstance(context)
         HttpRequestUtil.setOkHttpClient(OkHttpClient.Builder().addInterceptor {
-            it.proceed(it.request().newBuilder().header("User-Agent", USER_AGENT).build())
+            it.proceed(it.request().newBuilder().header("User-Agent", userAgent).build())
         }.build())
         Logger.setVerbosity(Logger.NONE) // map addresses show where the person is looking
         forgetViewed()
@@ -55,7 +61,7 @@ class MapAreas(private val context: Context) {
 
     /** Delete the map pieces kept from looking around. Areas saved on purpose stay. */
     fun forgetViewed() {
-        if (_saving.value !is Saving.Running) OfflineManager.getInstance(context).clearAmbientCache(null)
+        if (started && _saving.value !is Saving.Running) OfflineManager.getInstance(context).clearAmbientCache(null)
     }
 
     fun areas(): List<Area> = store.all.mapNotNull { (id, v) ->
@@ -79,6 +85,7 @@ class MapAreas(private val context: Context) {
 
     fun save(at: LatLon, done: () -> Unit) {
         if (_saving.value is Saving.Running) return
+        start()
         _saving.value = Saving.Running(0)
         val id = "area" + System.currentTimeMillis()
         val main = android.os.Handler(context.mainLooper)
@@ -89,6 +96,7 @@ class MapAreas(private val context: Context) {
     }
 
     fun remove(area: Area, done: () -> Unit) {
+        start()
         store.edit().remove(area.id).apply()
         file(area.id).delete()
         OfflineManager.getInstance(context).listOfflineRegions(object : OfflineManager.ListOfflineRegionsCallback {
@@ -175,7 +183,7 @@ class MapAreas(private val context: Context) {
 
     private fun fetch(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
-        c.setRequestProperty("User-Agent", USER_AGENT); c.connectTimeout = 15_000; c.readTimeout = 15_000
+        c.setRequestProperty("User-Agent", userAgent); c.connectTimeout = 15_000; c.readTimeout = 15_000
         return try { c.inputStream.bufferedReader().readText() } finally { c.disconnect() }
     }
 
@@ -183,7 +191,6 @@ class MapAreas(private val context: Context) {
 
     companion object {
         const val STYLE = "https://tiles.openfreemap.org/styles/positron"
-        private const val USER_AGENT = "QiblaApp/0.9.3 (Android; app.qibla)"
         private const val HALF_SIZE = 5_000.0
         // OpenFreeMap's limits for one offline download.
         private const val MAX_BYTES = 50_000_000L

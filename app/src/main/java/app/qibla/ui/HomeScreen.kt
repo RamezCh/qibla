@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import app.qibla.R
 import app.qibla.UiState
 import app.qibla.Way
-import app.qibla.core.LatLon
 import app.qibla.core.MapLine
 import app.qibla.core.SkyTarget
 import app.qibla.core.Why
@@ -71,7 +70,8 @@ fun WaysScreen(state: UiState, onWay: (Way) -> Unit, onCompass: () -> Unit, onBa
         Header(R.string.ways, onBack)
         val ways = listOf(null, Way.ROOM, Way.STREET, Way.SUN, Way.MOON)
         ways.sortedByDescending { if (it == null) compassBest else it == best }.forEach { w ->
-            val usable = when (w) { null -> true; Way.SUN -> state.sun != null; Way.MOON -> state.moon != null; else -> state.mapReady }
+            // Until the location is found nobody knows which ways work here, so none is ruled out yet.
+            val usable = state.place == null || when (w) { null -> true; Way.SUN -> state.sun != null; Way.MOON -> state.moon != null; else -> state.mapReady }
             val text = when (w) {
                 null -> R.string.way_compass
                 Way.SUN -> if (usable) R.string.way_sun else R.string.way_sun_no
@@ -110,11 +110,11 @@ fun MenuScreen(state: UiState, areas: MapAreas, onPlace: () -> Unit, onCalibrate
 
 /** The steps for one way of setting the direction. */
 @Composable
-fun WayScreen(state: UiState, way: Way, areas: MapAreas, onWay: (Way) -> Unit, onSky: (SkyTarget) -> Unit, onMap: (MapLine) -> Unit, onSpot: (LatLon) -> Unit, onBack: () -> Unit) {
+fun WayScreen(state: UiState, way: Way, areas: MapAreas, onWay: (Way) -> Unit, onSky: (SkyTarget) -> Unit, onMap: (MapLine) -> Unit, onSpot: () -> Unit, onRemoveSpot: () -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 8.dp)) {
         Header(when (way) { Way.SUN -> R.string.guide_sky_title; Way.MOON -> R.string.guide_moon_title; Way.ROOM -> R.string.way_room_title; else -> R.string.way_street_title }, onBack)
         val body = Modifier.weight(1f).fillMaxWidth()
-        if (way.sky) SkyAligner(state, way == Way.SUN, onSky, body) else MapAligner(state, areas, way, onWay, onMap, onSpot, body)
+        if (way.sky) SkyAligner(state, way == Way.SUN, onSky, body) else MapAligner(state, areas, way, onWay, onMap, onSpot, onRemoveSpot, body)
     }
 }
 

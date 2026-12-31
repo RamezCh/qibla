@@ -92,9 +92,11 @@
     <string name="comma">", "</string>
     <string name="place_pinned">Dein Punkt auf der Karte</string>
     <string name="spot_set">Standort setzen</string>
-    <string name="spot_cancel">Abbrechen</string>
-    <string name="spot_tap">Tippe genau dorthin, wo du bist</string>
-    <string name="spot_hint">Verschiebe die Karte und zoome hinein, um dein Gebäude zu finden. Die App behält diesen Punkt, bis du dich weit davon entfernst.</string>
+    <string name="spot_slide">Verschiebe die Karte, bis die Nadel dort ist, wo du bist</string>
+    <string name="spot_here">Hier bin ich</string>
+    <string name="spot_move">Punkt verschieben</string>
+    <string name="spot_remove">Punkt entfernen</string>
+    <string name="spot_hint">Zoome hinein, um dein Gebäude zu finden. Die App vergisst diesen Punkt, wenn du sie verlässt.</string>
     <string name="spot_doubt">Dein Handy kennt deinen Standort nur auf etwa %1$d m genau. Tippe auf „Standort setzen“, um ihn zu korrigieren.</string>
     <string name="map_recentre">Zurück zu meinem Standort</string>
     <string name="you_face">Du blickst auf %1$d°</string>

@@ -1,0 +1,3 @@
+Saat dibuka lagi, aplikasi tidak lagi menampilkan halaman awal ketika mencari lokasi Anda.
+Menandai posisi di peta lebih mudah: geser peta di bawah pin, lalu konfirmasi. Ubah atau hapus kapan saja.
+Aplikasi terbuka dan berjalan lebih lancar.

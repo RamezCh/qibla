@@ -1,0 +1,3 @@
+Opening the app again no longer shows the start page while it finds you.
+Setting your spot on the map is easier: move the map under the pin, then confirm. Move or remove the spot at any time.
+The app opens and runs more smoothly.

@@ -1,0 +1,3 @@
+Beim erneuten Öffnen erscheint nicht mehr die Startseite, während die App dich sucht.
+Deinen Punkt auf der Karte zu setzen ist einfacher: Karte unter die Nadel schieben und bestätigen. Du kannst ihn jederzeit verschieben oder entfernen.
+Die App öffnet und läuft flüssiger.

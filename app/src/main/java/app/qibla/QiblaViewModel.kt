@@ -29,6 +29,8 @@ import app.qibla.location.PlaceKind
 import app.qibla.location.Places
 import app.qibla.map.MapAreas
 import app.qibla.sensors.HeadingSensors
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -88,6 +90,8 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     private var modelCurrent = true
     private var last: Tick? = null
     private var ticker: Job? = null
+    /** Where the person was before they set their spot on the map, kept current so removing the spot shows it at once. */
+    private var base: Place? = null
 
     private val looks = app.getSharedPreferences("look", Application.MODE_PRIVATE)
 
@@ -96,18 +100,20 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Nothing about where the person was outlives a visit to the app, except a city they agreed to save. */
     private fun forget() {
-        places.forget(); field = null; tracker.reset()
+        places.forget(); field = null; base = null; tracker.reset()
         _state.update { it.copy(place = null, qibla = null, way = null, alignedBy = null, alignmentDifference = null, tracked = null, turn = null, aligned = false, sun = null, moon = null, advice = null, mapReady = false, keepCity = false, savedCity = null) }
     }
 
     fun resume() {
+        // The map library takes a moment to load, so that waits until the first screen is there.
+        viewModelScope.launch { delay(1500); areas.start() }
         _state.update { it.copy(locationAllowed = places.allowed()) }
         // A saved city shows at once. The phone's own location replaces it as soon as it is found, because the person may have travelled.
         val saved = places.savedCity()
         val opening = _state.value.place == null
         if (saved != null) _state.update { it.copy(keepCity = true, savedCity = saved.name) }
         if (opening && saved != null) setPlace(places.choose(saved))
-        if (opening || _state.value.place?.kind != PlaceKind.CITY) places.start(::located)
+        if (opening || (_state.value.place?.kind != PlaceKind.CITY && base?.kind != PlaceKind.CITY)) places.start(::located)
         sensors.start()
         ticker = viewModelScope.launch { while (isActive) { refresh(); delay(1000) } }
     }
@@ -182,28 +188,42 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun choose(city: City) {
-        places.stop(); setPlace(places.choose(city))
+        places.stop(); base = null; setPlace(places.choose(city))
         if (_state.value.keepCity) remember(city.name, city.at)
         refresh()
     }
 
     fun useMyLocation() {
-        _state.update { it.copy(locationAllowed = places.allowed(), place = it.place?.takeIf { p -> p.kind == PlaceKind.FIX }) }
+        val known = listOf(_state.value.place, base).firstOrNull { it?.kind == PlaceKind.FIX }
+        base = null
+        _state.update { it.copy(locationAllowed = places.allowed(), place = known) }
+        if (known != null) setPlace(known)
         places.start(::located)
     }
 
     /** The person marked their own spot on the map. */
-    fun pin(at: LatLon) {
-        setPlace(Place(at, PIN_ERROR, PlaceKind.PINNED, SystemClock.elapsedRealtime()))
-        places.start(::located)
+    fun pin(at: LatLon, error: Double) {
+        _state.value.place?.takeIf { it.kind != PlaceKind.PINNED }?.let { base = it }
+        setPlace(Place(at, error.coerceAtLeast(PIN_ERROR), PlaceKind.PINNED, SystemClock.elapsedRealtime()))
+        // Someone who chose a city far away is not there, so the phone's location must not replace their spot.
+        if (base?.kind != PlaceKind.CITY) places.start(::located)
         refresh()
+    }
+
+    /** Back to the phone's location or the chosen city. */
+    fun unpin() {
+        val before = base ?: return useMyLocation()
+        base = null
+        setPlace(before); refresh()
     }
 
     private fun located(p: Place) {
         val now = _state.value.place
         // A spot set by hand wins over the phone's location, until the person has clearly gone somewhere else.
-        if (now?.kind == PlaceKind.PINNED && Geo.inverse(now.at, p.at).distance < LEFT_PIN + p.errorMetres) return
+        if (now?.kind == PlaceKind.PINNED && Geo.inverse(now.at, p.at).distance < LEFT_PIN + p.errorMetres) { base = p; return }
+        base = null
         setPlace(p)
+        if (now == null) refresh() // so the map opens at once instead of on the next second
     }
 
     private fun setPlace(p: Place) {
@@ -221,13 +241,14 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun onSensor(t: Tick) {
         last = t
-        val f = field ?: return
         var s = _state.value
         if (s.calibrating != null) {
             // Until the movements are finished the compass is still changing.
             if (s.calibrating.any { it < 1f }) tracker.forgetCompass()
             s = s.copy(calibrating = sensors.motion.progress)
+            _state.value = s // also while the location is still being found
         }
+        val f = field ?: return
         val place = s.place ?: return
         val qibla = s.qibla ?: return
         val tracked = tracker.update(
@@ -237,8 +258,16 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
             useAlignment = s.alignedBy != null && s.way == null,
         )
         val turn = tracked.heading?.let { turn(it, qibla.azimuth) }
-        _state.value = s.copy(tilt = t.tilt, tracked = tracked, turn = turn, aligned = turn != null && Quality.aligned(tracked.reading, turn))
+        // Changes too small to see would only make the phone draw the same screen again, up to 50 times a second.
+        _state.value = s.copy(tilt = ceil(t.tilt), tracked = tracked.steady(), turn = turn?.let(::tenth), aligned = turn != null && Quality.aligned(tracked.reading, turn))
     }
+
+    private fun tenth(x: Double) = (x * 10).roundToInt() / 10.0
+
+    private fun Tracked.steady() = copy(
+        heading = heading?.let(::tenth), reading = reading.copy(error = ceil(reading.error)), compass = compass.copy(error = ceil(compass.error)),
+        compassDifference = compassDifference?.let { it.roundToInt().toDouble() }, ageSeconds = 0.0,
+    )
 
     private companion object { const val SAME_PLACE = 10_000.0; const val PIN_ERROR = 15.0; const val LEFT_PIN = 2_000.0 }
 

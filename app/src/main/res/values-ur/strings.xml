@@ -93,9 +93,11 @@
     <string name="comma">"، "</string>
     <string name="place_pinned">نقشے پر آپ کی جگہ</string>
     <string name="spot_set">میری جگہ مقرر کریں</string>
-    <string name="spot_cancel">منسوخ کریں</string>
-    <string name="spot_tap">بالکل وہاں ٹیپ کریں جہاں آپ ہیں</string>
-    <string name="spot_hint">اپنی عمارت تلاش کرنے کے لیے نقشے کو سرکائیں اور بڑا کریں۔ جب تک آپ دور نہیں جاتے، ایپ یہی جگہ استعمال کرتی ہے۔</string>
+    <string name="spot_slide">نقشے کو سرکائیں یہاں تک کہ پن آپ کی جگہ پر آ جائے</string>
+    <string name="spot_here">میں یہاں ہوں</string>
+    <string name="spot_move">میری جگہ بدلیں</string>
+    <string name="spot_remove">میری جگہ ہٹائیں</string>
+    <string name="spot_hint">اپنی عمارت تلاش کرنے کے لیے نقشہ بڑا کریں۔ ایپ سے نکلنے پر ایپ یہ جگہ بھول جاتی ہے۔</string>
     <string name="spot_doubt">آپ کے فون کو آپ کی جگہ کا یقین نہیں، تقریباً %1$d میٹر کا فرق ہو سکتا ہے۔ اسے درست کرنے کے لیے ”میری جگہ مقرر کریں“ پر ٹیپ کریں۔</string>
     <string name="map_recentre">میرے مقام پر واپس جائیں</string>
     <string name="you_face">آپ کا رخ %1$d°</string>

@@ -93,9 +93,11 @@
     <string name="comma">", "</string>
     <string name="place_pinned">Votre position sur la carte</string>
     <string name="spot_set">Placer ma position</string>
-    <string name="spot_cancel">Annuler</string>
-    <string name="spot_tap">Appuyez exactement là où vous êtes</string>
-    <string name="spot_hint">Déplacez la carte et zoomez pour trouver votre bâtiment. L’application garde cette position jusqu’à ce que vous vous éloigniez.</string>
+    <string name="spot_slide">Déplacez la carte jusqu’à ce que l’épingle soit là où vous êtes</string>
+    <string name="spot_here">Je suis ici</string>
+    <string name="spot_move">Déplacer ma position</string>
+    <string name="spot_remove">Supprimer ma position</string>
+    <string name="spot_hint">Zoomez pour trouver votre bâtiment. L’application oublie cette position quand vous la quittez.</string>
     <string name="spot_doubt">Votre téléphone ne connaît votre position qu’à environ %1$d m près. Appuyez sur « Placer ma position » pour la corriger.</string>
     <string name="map_recentre">Revenir à ma position</string>
     <string name="you_face">Vous regardez vers %1$d°</string>

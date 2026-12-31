@@ -1,4 +1,8 @@
 <resources>
-    <style name="Theme.Qibla" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Qibla" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- The app's own background from the first moment, so opening it doesn't flash. -->
+        <item name="android:windowBackground">@color/window</item>
+    </style>
+    <color name="window">#FAFAF7</color>
     <color name="icon_background">#0F3D34</color>
 </resources>

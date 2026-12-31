@@ -26,6 +26,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,12 +72,13 @@ import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /** The main screen: the arrow or the map, one instruction and how far to trust it. */
 @Composable
 fun MainScreen(
     state: UiState, areas: MapAreas, onLook: (Look) -> Unit, onZones: (Boolean) -> Unit, onPlace: () -> Unit, onMenu: () -> Unit,
-    onWays: () -> Unit, onWay: (Way) -> Unit, onCalibrate: () -> Unit,
+    onWays: () -> Unit, onWay: (Way) -> Unit, onCalibrate: () -> Unit, onRemoveSpot: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val reading = state.tracked?.reading
@@ -88,7 +93,7 @@ fun MainScreen(
         if (map && place != null && state.mapReady) Box(Modifier.weight(1f).fillMaxWidth()) {
             val threeD = state.look == Look.MAP_3D
             QiblaMap(place, areas, facing(state), threeD, Modifier.fillMaxSize(), zone = state.zones, topInset = 72.dp)
-            TopBar(state, onPlace, onMenu, Modifier.padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(colors.surface.copy(alpha = 0.94f)))
+            TopBar(state, onPlace, onMenu, onRemoveSpot, Modifier.padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(colors.surface.copy(alpha = 0.94f)))
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 Box(Modifier.weight(1f)) {
                     if (state.zones) Legend(facing(state)?.trusted != false, Zone.hanafiApplies(state.qibla?.distance ?: 0.0)) { onZones(false) }
@@ -97,20 +102,21 @@ fun MainScreen(
                 Pill(if (threeD) R.string.look_2d else R.string.look_3d) { onLook(if (threeD) Look.MAP_2D else Look.MAP_3D) }
             }
         } else {
-            TopBar(state, onPlace, onMenu, Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+            TopBar(state, onPlace, onMenu, onRemoveSpot, Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val size = (maxHeight - 250.dp).coerceIn(160.dp, 310.dp)
                 Column(
                     Modifier.fillMaxWidth().heightIn(min = maxHeight).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    if (map) Text(stringResource(R.string.map_offline), Modifier.padding(24.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
-                    else Dial(turn, when {
+                    if (map && place != null) Text(stringResource(R.string.map_offline), Modifier.padding(24.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                    else if (!map) Dial(turn, when {
                         state.aligned -> colors.primary
                         reading?.level == Level.BAD -> colors.outlineVariant
                         else -> colors.onBackground
                     }, if (state.aligned) colors.primary else colors.outlineVariant, size, reading?.level != Level.BAD)
                     Spacer(Modifier.height(20.dp))
+                    if (place == null) Finding(state.locationOn, onPlace)
                     Guidance(turn, state, false)
                     Status(state, onWay, onCalibrate)
                 }
@@ -129,11 +135,14 @@ fun MainScreen(
 }
 
 @Composable
-private fun TopBar(state: UiState, onPlace: () -> Unit, onMenu: () -> Unit, modifier: Modifier) {
+private fun TopBar(state: UiState, onPlace: () -> Unit, onMenu: () -> Unit, onRemoveSpot: () -> Unit, modifier: Modifier) {
     val menu = stringResource(R.string.menu)
+    val remove = stringResource(R.string.spot_remove)
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onPlace) { Text(placeText(state), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        Spacer(Modifier.weight(1f))
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onPlace, Modifier.weight(1f, false)) { Text(placeText(state), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (state.place?.kind == PlaceKind.PINNED) TextButton(onRemoveSpot, Modifier.semantics { contentDescription = remove }) { Text("✕", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
         TextButton(onMenu, Modifier.semantics { contentDescription = menu }) { Text("⋯", color = MaterialTheme.colorScheme.onBackground, fontSize = 24.sp) }
     }
 }
@@ -146,13 +155,23 @@ private fun Pill(text: Int, onClick: () -> Unit) = Text(
 
 @Composable
 fun placeText(state: UiState): String {
-    val p = state.place ?: return ""
+    val p = state.place ?: return stringResource(R.string.location_title)
     return when (p.kind) {
         PlaceKind.CITY -> p.name.orEmpty()
         PlaceKind.FIX -> stringResource(R.string.place_fix)
         PlaceKind.PINNED -> stringResource(R.string.place_pinned)
         PlaceKind.AGED -> { val now = SystemClock.elapsedRealtime(); stringResource(R.string.place_saved, DateUtils.getRelativeTimeSpanString(p.fixedAt, now, DateUtils.MINUTE_IN_MILLIS).toString()) }
     }
+}
+
+/** Shown in place of the direction until the phone knows where it is. Most of the time that is quicker than reading this, so it waits a moment. */
+@Composable
+private fun Finding(locationOn: Boolean, onPlace: () -> Unit) {
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(800); slow = true }
+    if (!slow) return
+    Text(stringResource(if (locationOn) R.string.finding else R.string.location_off), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    TextButton(onPlace, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.choose_city)) }
 }
 
 /** The exact numbers, for people who want to compare with another map or compass. */

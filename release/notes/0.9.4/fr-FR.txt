@@ -1,0 +1,3 @@
+À la réouverture, la page d’accueil ne s’affiche plus pendant la recherche de votre position.
+Placer votre position sur la carte est plus simple : déplacez la carte sous l’épingle, puis confirmez. Vous pouvez la déplacer ou la supprimer à tout moment.
+L’application s’ouvre et fonctionne de façon plus fluide.

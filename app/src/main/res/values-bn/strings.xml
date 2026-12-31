@@ -93,9 +93,11 @@
     <string name="comma">", "</string>
     <string name="place_pinned">মানচিত্রে আপনার জায়গা</string>
     <string name="spot_set">আমার জায়গা ঠিক করুন</string>
-    <string name="spot_cancel">বাতিল</string>
-    <string name="spot_tap">আপনি ঠিক যেখানে আছেন সেখানে ট্যাপ করুন</string>
-    <string name="spot_hint">আপনার ভবন খুঁজতে মানচিত্র সরান ও বড় করুন। আপনি দূরে না যাওয়া পর্যন্ত অ্যাপ এই জায়গাটি ব্যবহার করে।</string>
+    <string name="spot_slide">পিনটি আপনার জায়গায় না আসা পর্যন্ত মানচিত্র সরান</string>
+    <string name="spot_here">আমি এখানে আছি</string>
+    <string name="spot_move">আমার জায়গা বদলান</string>
+    <string name="spot_remove">আমার জায়গা মুছুন</string>
+    <string name="spot_hint">আপনার ভবন খুঁজতে মানচিত্র বড় করুন। অ্যাপ থেকে বেরিয়ে গেলে অ্যাপ এই জায়গাটি ভুলে যায়।</string>
     <string name="spot_doubt">আপনি কোথায় আছেন সে বিষয়ে ফোন নিশ্চিত নয়, প্রায় %1$d মিটার এদিক-ওদিক হতে পারে। ঠিক করতে “আমার জায়গা ঠিক করুন” ট্যাপ করুন।</string>
     <string name="map_recentre">আমার অবস্থানে ফিরে যান</string>
     <string name="you_face">আপনার মুখ %1$d° দিকে</string>

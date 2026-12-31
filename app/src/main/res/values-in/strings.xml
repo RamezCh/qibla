@@ -93,9 +93,11 @@
     <string name="comma">", "</string>
     <string name="place_pinned">Posisi Anda di peta</string>
     <string name="spot_set">Tandai posisi saya</string>
-    <string name="spot_cancel">Batal</string>
-    <string name="spot_tap">Ketuk tepat di tempat Anda berada</string>
-    <string name="spot_hint">Geser dan perbesar peta untuk menemukan bangunan Anda. Aplikasi memakai posisi ini sampai Anda pergi jauh.</string>
+    <string name="spot_slide">Geser peta sampai pin berada di tempat Anda</string>
+    <string name="spot_here">Ini posisi saya</string>
+    <string name="spot_move">Ubah posisi saya</string>
+    <string name="spot_remove">Hapus posisi saya</string>
+    <string name="spot_hint">Perbesar peta untuk menemukan bangunan Anda. Aplikasi melupakan posisi ini saat Anda keluar dari aplikasi.</string>
     <string name="spot_doubt">Ponsel Anda tidak yakin di mana Anda berada, sekitar %1$d m. Ketuk “Tandai posisi saya” untuk memperbaikinya.</string>
     <string name="map_recentre">Kembali ke lokasi saya</string>
     <string name="you_face">Anda menghadap %1$d°</string>
